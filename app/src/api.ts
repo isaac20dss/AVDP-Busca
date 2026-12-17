@@ -115,7 +115,8 @@ export const api = {
   holyricsShowVerse: (ids: string[], version?: string) => invoke<void>('holyrics_show_verse', { ids, version: version ?? null }),
   holyricsShowSlides: (slides: string[], index = 0) => invoke<void>('holyrics_show_slides', { slides, index }),
   captureOpen: () => invoke<void>('capture_open'),
-  holyricsShowCapture: (dir: string) => invoke<string>('holyrics_show_capture', { dir }),
+  holyricsShowCapture: (dir: string, text?: string | null, footer?: string | null) =>
+    invoke<string>('holyrics_show_capture', { dir, text: text ?? null, footer: footer ?? null }),
   holyricsClearShots: (dir: string) => invoke<number>('holyrics_clear_shots', { dir }),
   holyricsMode: () => invoke<boolean>('holyrics_mode'),
   goToHolyrics: () => invoke<void>('go_to_holyrics'),

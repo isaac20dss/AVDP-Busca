@@ -23,6 +23,8 @@ export interface Settings {
   holyricsVersion: string
   /** Aba Imagens da biblioteca do Holyrics: no modo Holyrics as fotos dos slides vão para "AVDP ao vivo" dentro dela. */
   holyricsImageDir: string
+  /** Modo Holyrics: o slide vai como foto no telão e como texto nas saídas HTML do Holyrics (transmissão). */
+  holyricsHtmlText: boolean
   showSongFooter: boolean
   /** Abre a janela de projeção sozinha ao projetar. */
   autoOpenProjection: boolean
@@ -61,6 +63,7 @@ const DEFAULT_SETTINGS: Settings = {
   bibleViaHolyrics: false,
   holyricsVersion: '',
   holyricsImageDir: 'C:\\Holyrics\\Holyrics\\files\\media\\image',
+  holyricsHtmlText: true,
   showSongFooter: false,
   autoOpenProjection: true,
   hotkeys: {},

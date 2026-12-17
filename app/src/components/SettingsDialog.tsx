@@ -904,6 +904,11 @@ function HolyricsTab() {
         Pasta Imagens do Holyrics (AVDP Busca Plugin: os slides vão como imagem para "AVDP ao vivo" dentro dela)
         <input className="grow" value={settings.holyricsImageDir} onChange={(e) => saveSettings({ holyricsImageDir: e.target.value })} placeholder="C:\Holyrics\Holyrics\files\media\image" />
       </label>
+      <label className="frow">
+        <input type="checkbox" checked={settings.holyricsHtmlText} onChange={(e) => saveSettings({ holyricsHtmlText: e.target.checked })} />
+        <b>Texto nas saídas HTML do Holyrics</b> (transmissão). O telão continua recebendo a imagem do slide; a página HTML recebe o texto, com
+        a fonte e as cores dela. Desligado: só a imagem.
+      </label>
     </div>
   )
 }

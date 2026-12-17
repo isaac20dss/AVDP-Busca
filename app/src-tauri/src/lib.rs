@@ -1039,11 +1039,59 @@ fn clear_shots(folder: &std::path::Path, pid: Option<u32>, keep: Option<&str>) -
     n
 }
 
-/// Foto da projeção → `{aba Imagens}\AVDP ao vivo\slide-{pid}-{n}.jpg` → `ShowImage` no Holyrics.
+/// Styled Text do Holyrics: `<` e `>` abrem marcação, então viram `‹ ›` (igual ao módulo `avdp-mensagens.js`).
+fn holyrics_styled(text: &str, footer: Option<&str>) -> String {
+    let esc = |s: &str| s.replace('<', "‹").replace('>', "›");
+    match footer.map(str::trim).filter(|f| !f.is_empty()) {
+        Some(f) => format!("<styled>{}\n<size:55><i>{}</i></size>", esc(text.trim()), esc(f)),
+        None => format!("<styled>{}", esc(text.trim())),
+    }
+}
+
+/// Slide com texto (Isaac, 2026-12-16: "para o html mande em texto, mantenha o normal mandando em imagem"):
+/// `ShowQuickPresentation` com o texto do slide, num tema cujo fundo é a foto e cuja letra é transparente.
+/// O telão mostra a foto igual ao `ShowImage`; as saídas HTML do Holyrics (transmissão) desenham o texto com o
+/// estilo delas (`html_settings`), que não usa o tema. Sem texto (F8/F9/F10): `ShowImage`, como antes.
+fn holyrics_capture_request(file: &str, text: Option<&str>, footer: Option<&str>) -> (&'static str, serde_json::Value) {
+    match text.map(str::trim).filter(|t| !t.is_empty()) {
+        None => ("ShowImage", serde_json::json!({ "file": file })),
+        Some(t) => (
+            "ShowQuickPresentation",
+            serde_json::json!({
+                "slides": [{
+                    "text": holyrics_styled(t, footer),
+                    "custom_theme": {
+                        "name": "AVDP ao vivo",
+                        "background": { "type": "image_file", "id": file, "adjust_type": "fill", "opacity": 100 },
+                        "base_color": "000000",
+                        // letra invisível no telão: cor RGBA com alfa 0, o menor tamanho e encostada num canto
+                        "font": { "size": 1, "color": "00000000", "bold": false, "italic": false },
+                        "align": {
+                            "horizontal": "right",
+                            "vertical": "bottom",
+                            "margin": { "top": 90, "right": 0, "bottom": 0, "left": 90 }
+                        },
+                        "effect": { "outline_weight": 0, "brightness_weight": 0, "shadow_x_weight": 0, "shadow_y_weight": 0 },
+                        "shape_fill": { "enabled": false }
+                    }
+                }]
+            }),
+        ),
+    }
+}
+
+/// Foto da projeção → `{aba Imagens}\AVDP ao vivo\slide-{pid}-{n}.jpg` → Holyrics (`holyrics_capture_request`).
 /// Nome novo a cada foto (o Holyrics guarda a imagem pelo nome). Nada fica guardado: com a nova no ar, as
 /// anteriores saem; se o Holyrics recusar, sai a nova. Só a foto que está no telão existe no disco.
+/// Se o Holyrics recusar a apresentação com texto (versão antiga, permissão), cai no `ShowImage`.
 #[tauri::command]
-async fn holyrics_show_capture(app: tauri::AppHandle, state: State<'_, AppState>, dir: String) -> Res<String> {
+async fn holyrics_show_capture(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    dir: String,
+    text: Option<String>,
+    footer: Option<String>,
+) -> Res<String> {
     let lib = PathBuf::from(dir.trim());
     if !lib.is_dir() {
         return Err(AppError::msg(format!("pasta Imagens do Holyrics não encontrada: {} (Configurações → Holyrics)", lib.display())));
@@ -1056,7 +1104,14 @@ async fn holyrics_show_capture(app: tauri::AppHandle, state: State<'_, AppState>
     let file = folder.join(&name);
     std::fs::write(&file, &png)?;
     let cfg = state.holyrics();
-    if let Err(e) = holyrics::call(&cfg, "ShowImage", serde_json::json!({ "file": format!("{SHOT_DIR}/{name}") })).await {
+    let rel = format!("{SHOT_DIR}/{name}");
+    let (action, body) = holyrics_capture_request(&rel, text.as_deref(), footer.as_deref());
+    let mut sent = holyrics::call(&cfg, action, body).await;
+    if sent.is_err() && action != "ShowImage" {
+        let (a, b) = holyrics_capture_request(&rel, None, None);
+        sent = holyrics::call(&cfg, a, b).await;
+    }
+    if let Err(e) = sent {
         let _ = std::fs::remove_file(&file);
         return Err(e);
     }
@@ -1496,6 +1551,31 @@ mod mode_tests {
         assert!(super::holyrics_flag(["avdp-busca.exe", "--holyrics"]));
         assert!(!super::holyrics_flag(["avdp-busca.exe"]));
         assert!(!super::holyrics_flag(["avdp-busca.exe", "--holyrics-x"]));
+    }
+
+    #[test]
+    fn capture_with_text_keeps_the_photo_on_screen_and_sends_the_text() {
+        let file = "AVDP ao vivo/slide-7-3.jpg";
+        let (a, b) = super::holyrics_capture_request(file, Some("Jesus <disse>\nsegunda linha "), Some("63-0324N · §3"));
+        assert_eq!(a, "ShowQuickPresentation");
+        let s = &b["slides"][0];
+        assert_eq!(s["text"], "<styled>Jesus ‹disse›\nsegunda linha\n<size:55><i>63-0324N · §3</i></size>");
+        let t = &s["custom_theme"];
+        assert_eq!(t["background"]["type"], "image_file");
+        assert_eq!(t["background"]["id"], file, "o fundo é a mesma foto que o ShowImage mandaria");
+        assert_eq!(t["font"]["color"], "00000000", "letra transparente no telão");
+        assert_eq!(b["slides"].as_array().map(Vec::len), Some(1));
+    }
+
+    #[test]
+    fn capture_without_text_is_the_plain_image() {
+        for text in [None, Some(""), Some("  \n ")] {
+            let (a, b) = super::holyrics_capture_request("AVDP ao vivo/x.jpg", text, Some("rodapé"));
+            assert_eq!((a, b), ("ShowImage", serde_json::json!({ "file": "AVDP ao vivo/x.jpg" })));
+        }
+        // sem rodapé: só o texto
+        let (_, b) = super::holyrics_capture_request("f.jpg", Some("Amém"), Some("  "));
+        assert_eq!(b["slides"][0]["text"], "<styled>Amém");
     }
 }
 

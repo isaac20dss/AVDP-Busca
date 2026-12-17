@@ -1,7 +1,7 @@
-AVDP Busca 1.7.0 - ATUALIZAR outro computador (Windows)
+AVDP Busca 1.7.1 - ATUALIZAR outro computador (Windows)
 ========================================================
 
-Serve para o computador que JA TEM o AVDP Busca e/ou o AVDP Busca Plugin (1.6.0 ou anterior)
+Serve para o computador que JA TEM o AVDP Busca e/ou o AVDP Busca Plugin (1.7.0 ou anterior)
 com o banco. Troca so os programas; banco, temas, listas, edicoes e configuracoes ficam.
 Computador novo (sem nada): use primeiro o AVDP-Busca-1.4.0-instalar-com-banco.zip e o
 AVDP-Busca-Plugin-Holyrics-1.4.0.zip (release v1.4.0) e depois este pacote.
@@ -11,8 +11,8 @@ AVDP-Busca-Plugin-Holyrics-1.4.0.zip (release v1.4.0) e depois este pacote.
 3. Na pasta extraida, dois cliques em ATUALIZAR.cmd.
    Se o Windows avisar "O Windows protegeu o computador": Mais informacoes > Executar assim mesmo.
    Ele instala por cima:
-     - AVDP Busca 1.7.0         (%LOCALAPPDATA%\AVDP Busca)
-     - AVDP Busca Plugin 1.7.0  (%LOCALAPPDATA%\AVDP Busca Plugin)
+     - AVDP Busca 1.7.1         (%LOCALAPPDATA%\AVDP Busca)
+     - AVDP Busca Plugin 1.7.1  (%LOCALAPPDATA%\AVDP Busca Plugin)
      - avdp-consulta.exe novo em C:\AVDP Holyrics e na aba Arquivos do Holyrics
        (C:\Holyrics\Holyrics\files\media\file), se existirem.
 4. So para quem usa no Holyrics: o modulo "AVDP Busca" MUDOU na 1.7.0 (mostra a pagina do livro
@@ -22,9 +22,16 @@ AVDP-Busca-Plugin-Holyrics-1.4.0.zip (release v1.4.0) e depois este pacote.
    Se o Holyrics recusar o avdp-consulta.exe: Modulos > AVDP Busca > Configuracoes >
    Permissoes avancadas > allowed_files > marcar avdp-consulta.exe de novo.
 
-Sem o ATUALIZAR.cmd (a mao): rode "AVDP Busca_1.7.0_x64-setup.exe" e
-"AVDP Busca Plugin_1.7.0_x64-setup.exe" (Avancar ate o fim) e copie o avdp-consulta.exe
+Sem o ATUALIZAR.cmd (a mao): rode "AVDP Busca_1.7.1_x64-setup.exe" e
+"AVDP Busca Plugin_1.7.1_x64-setup.exe" (Avancar ate o fim) e copie o avdp-consulta.exe
 para C:\AVDP Holyrics e para C:\Holyrics\Holyrics\files\media\file (substituir).
+
+Novidades da 1.7.1
+- Modo Holyrics (AVDP Busca Plugin): o telao continua recebendo a IMAGEM do slide e as saidas
+  HTML do Holyrics (transmissao) passam a receber o TEXTO, com a fonte e as cores delas.
+  Liga e desliga em Configuracoes > Holyrics > "Texto nas saidas HTML do Holyrics" (vem ligado).
+  Se o Holyrics recusar o texto, o slide vai so como imagem, como antes.
+  O modulo do Holyrics (avdp-mensagens.js) nao mudou desde a 1.7.0.
 
 Novidades da 1.7.0
 - Visual novo da janela do operador (telao, cores, logo e temas continuam iguais).

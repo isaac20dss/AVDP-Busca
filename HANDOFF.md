@@ -161,6 +161,28 @@ Pedido do Isaac (com foto do leitor no modo Slides):
 4. **Livro escolhido na pesquisa da Bíblia**: a 4ª opção do escopo virou lista com os 66 livros (`searchBook`; 0 = livro aberto; Ctrl+Shift+F volta ao livro aberto). O comando já aceitava `scope: 'book'`.
 - Testes: `tools/flow14.mjs` 20/20; `cargo test --lib` 38; `avdp-consulta` 38; `tsc` ok.
 
+### Décima sexta leva (2026-12-16, Notebook Isaac - MAXCOM) — versão 1.7.1: texto para as saídas HTML do Holyrics
+- **Git:** a 1.7.0 inteira (rodada 1.7) entrou no commit `e4ae31a` (estava sem commit desde 2026-12-02). Fora do git:
+  `docs/rodada-1.7/{caqui,caqui-reteste,issac,fotos}/` (1,2 GB: cópias de banco, perfis do WebView, prints) e
+  `hook.cache.json` do impeccable. Identidade git local do repositório: `isaac20dss` (este PC não tinha nenhuma).
+- **O repositório no GitHub está PÚBLICO** (API sem login respondeu 200 em 2026-12-16). A seção da 12ª leva dizia privado.
+  `BÍBLIA/` (ACF, NVI, KJA) está no histórico: decisão do Isaac pendente (tirar do histórico ou voltar a privado).
+- **Pedido (Isaac, 2026-12-16):** "quando estiver mandando as mensagens para o holyrics, já que manda em imagem, quero
+  que para o html mande em texto, mantenha o normal mandando em imagem".
+  - `lib.rs` `holyrics_capture_request`: slide com texto (sem F8/F9/F10) vai por `ShowQuickPresentation` com um slide
+    só, texto em Styled Text (`<`/`>` viram `‹ ›`, rodapé `<size:55><i>`) e `custom_theme` com fundo `image_file` =
+    a mesma foto (`AVDP ao vivo/slide-…jpg`) e letra transparente (`font.color` `00000000`, tamanho 1, num canto, sem
+    efeitos). O telão mostra a foto; as saídas HTML do Holyrics (`stream_html_*`) desenham o texto com o `html_settings`
+    delas. Sem texto (F8/F9/F10) ou opção desligada: `ShowImage`, como antes. Holyrics recusou a apresentação: cai no
+    `ShowImage` na mesma chamada.
+  - Opção `holyricsHtmlText` (padrão ligada), Configurações → Holyrics → "Texto nas saídas HTML do Holyrics".
+  - Testes: `cargo test --lib` 2 novos (`capture_with_text_…`, `capture_without_text_…`); `tools/flow11.mjs` 21/21 no
+    Plugin em `tauri dev` (cópia do banco, Holyrics simulado; o roteiro ganhou texto, opção desligada e recusa → imagem);
+    `tsc` ok. **Não testado no Holyrics de verdade:** se o fundo `image_file` enche a tela e se a letra transparente
+    some de fato (o Holyrics ignorou `adjust_type` em `image_file` no editor de tema, 13ª leva). Conferir antes do culto;
+    se o telão sair errado, desligar a opção.
+  - O `avdp-consulta` e o módulo `avdp-mensagens.js` não mudaram (ficam 1.7.0).
+
 ---
 
 ## 2. Regras e decisões que NÃO podem ser quebradas

@@ -20,7 +20,7 @@ import { loadCustomFonts } from './lib/fonts'
 import { CTRL_KEY, comboFromEvent, effectiveMap, type ActionId } from './lib/hotkeys'
 import { addCurrentToPlaylist, editCurrent, openPlaylistItem, projectPreview } from './lib/open'
 import { nextVersion, versionAt } from './state/bible'
-import { escGuarded, holyricsSerial, loadSettings, useApp, type Tab } from './store'
+import { displaySlide, escGuarded, holyricsSerial, loadSettings, useApp, type Tab } from './store'
 import { AskHost } from './components/Confirm'
 
 /**
@@ -257,7 +257,11 @@ export default function App() {
           // na fila do Holyrics (store.ts): depois de um Esc já pedido, não tira foto nenhuma
           await holyricsSerial(async () => {
             const now = useApp.getState()
-            if (now.live && !now.liveViaHolyrics) await api.holyricsShowCapture(now.settings.holyricsImageDir)
+            if (!now.live || now.liveViaHolyrics) return
+            // slide no ar (sem F8/F9/F10): telão recebe a foto, saídas HTML do Holyrics recebem o texto
+            const sl = now.blank === 'none' && now.settings.holyricsHtmlText ? displaySlide(now.live, now.live.slides[now.liveIndex] ?? null, now.settings) : null
+            const text = sl && !sl.media ? sl.text : null
+            await api.holyricsShowCapture(now.settings.holyricsImageDir, text, text ? sl?.footer : null)
           })
         } while (again)
       } catch (e) {

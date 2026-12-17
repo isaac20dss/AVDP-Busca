@@ -24,6 +24,7 @@ export default async ({ main, shot }) => {
 
   const got = []
   let waiters = []
+  const refuse = new Set()
   const server = http.createServer((req, res) => {
     let body = ''
     req.on('data', (c) => (body += c))
@@ -33,7 +34,7 @@ export default async ({ main, shot }) => {
       got.push(g)
       waiters = waiters.filter((w) => !(w.action === action && (w.resolve(g), true)))
       res.setHeader('Content-Type', 'application/json')
-      res.end(JSON.stringify({ status: 'ok', data: null }))
+      res.end(JSON.stringify(refuse.has(action) ? { status: 'error', error: 'recusado no teste' } : { status: 'ok', data: null }))
     })
   })
   const next = (action, ms = 8000) =>
@@ -43,8 +44,11 @@ export default async ({ main, shot }) => {
   const orig = await inv('get_settings')
   const before = await st(() => {
     const s = window.__avdp.getState()
-    return { tab: s.tab, via: s.settings.bibleViaHolyrics, dir: s.settings.holyricsImageDir, footer: s.settings.msgFooter, themeByKind: s.settings.themeByKind }
+    return { tab: s.tab, via: s.settings.bibleViaHolyrics, dir: s.settings.holyricsImageDir, footer: s.settings.msgFooter, themeByKind: s.settings.themeByKind, html: s.settings.holyricsHtmlText }
   })
+  // 1.7.1: slide com texto = ShowQuickPresentation com a foto de fundo do tema (telão) e o texto (saídas HTML)
+  const SLIDE = 'ShowQuickPresentation'
+  const fileOf = (g) => g?.data.file ?? g?.data.slides?.[0]?.custom_theme?.background?.id
   const png = (file) => {
     const p = join(lib, ...file.split('/'))
     if (!existsSync(p)) return null
@@ -60,7 +64,7 @@ export default async ({ main, shot }) => {
   }
   try {
     await inv('set_setting', { key: 'holyrics', value: JSON.stringify({ host: '127.0.0.1', port: 18091, token: 'teste-simulado' }) })
-    await st((d) => window.__avdp.getState().saveSettings({ bibleViaHolyrics: false, holyricsImageDir: d }), lib)
+    await st((d) => window.__avdp.getState().saveSettings({ bibleViaHolyrics: false, holyricsImageDir: d, holyricsHtmlText: true }), lib)
     const plugin = (await inv('app_info')).identifier === 'br.avdp.busca.plugin'
     if (plugin) check('AVDP Busca Plugin abre direto no modo Holyrics', (await inv('holyrics_mode')) === true && (await st(() => window.__avdp.getState().holyricsMode)))
     else check('Aberto sem --holyrics: modo normal', (await inv('holyrics_mode')) === false && !(await st(() => window.__avdp.getState().holyricsMode)))
@@ -89,42 +93,59 @@ export default async ({ main, shot }) => {
     await main.click('.tabs button:has-text("Mensagens")')
     await shot('90-modo-holyrics')
 
-    // mensagem: foto da projeção → aba Imagens → ShowImage
+    // mensagem: foto da projeção → aba Imagens → telão (fundo do tema) + texto para o HTML
     const msg = { kind: 'message', key: 'message:teste:1', title: 'Teste', ref: {}, slides: [{ text: 'Primeiro slide de teste', footer: '63-0324N · §1' }, { text: 'Segundo', footer: '63-0324N · §2' }, { text: 'Terceiro' }] }
     got.length = 0
     let t0 = Date.now()
     await st((m) => window.__avdp.getState().project(m, 1), msg)
-    const a = await next('ShowImage', 15000)
+    const a = await next(SLIDE, 15000)
     const first = a ? a.at - t0 : null
-    const f1 = a && png(a.data.file)
-    check('Projetar = foto JPEG 1920×1080 na pasta "AVDP ao vivo" + ShowImage', !!f1 && f1.sig === 'JPEG' && f1.w >= 1900 && f1.h >= 1060 && /^AVDP ao vivo\/slide-/.test(a.data.file), `${a?.data.file} ${JSON.stringify(f1)} em ${first} ms (abre a janela escondida)`)
+    const f1 = a && png(fileOf(a))
+    check('Projetar = foto JPEG 1920×1080 na pasta "AVDP ao vivo" no fundo do tema', !!f1 && f1.sig === 'JPEG' && f1.w >= 1900 && f1.h >= 1060 && /^AVDP ao vivo\/slide-/.test(fileOf(a)), `${fileOf(a)} ${JSON.stringify(f1)} em ${first} ms (abre a janela escondida)`)
+    const t1 = a?.data.slides?.[0]?.text ?? ''
+    const th = a?.data.slides?.[0]?.custom_theme ?? {}
+    check('HTML recebe o texto do slide com o rodapé; letra transparente no telão', t1.includes('Segundo') && t1.includes('63-0324N · §2') && th.background?.type === 'image_file' && th.font?.color === '00000000', JSON.stringify(t1))
     check('Janela de projeção fica escondida fora da tela', await st(() => window.__avdp.getState().projectionOpen))
     const times = []
     for (const d of [1, -1, 1, -1, 1]) {
       t0 = Date.now()
       await st((x) => window.__avdp.getState().step(x), d)
-      const g = await next('ShowImage')
+      const g = await next(SLIDE)
       if (g) times.push(g.at - t0)
     }
     times.sort((x, y) => x - y)
     check('Seta: nova foto a cada slide', times.length === 5, `mediana ${times[2]} ms (${times.join(', ')})`)
     const fotos = () => (existsSync(join(lib, 'AVDP ao vivo')) ? readdirSync(join(lib, 'AVDP ao vivo')) : [])
     check('Só a foto que está no ar fica no disco (a anterior sai)', fotos().length === 1, JSON.stringify(fotos()))
-    const before2 = got.filter((g) => g.action === 'ShowImage').length
+    const before2 = got.filter((g) => g.action === SLIDE).length
     await st(() => window.__avdp.getState().saveSettings({ fadeMs: 299 }))
-    const e = await next('ShowImage')
-    check('Mudou configuração no AVDP: Holyrics atualiza sozinho', !!e && got.filter((g) => g.action === 'ShowImage').length > before2)
+    const e = await next(SLIDE)
+    check('Mudou configuração no AVDP: Holyrics atualiza sozinho', !!e && got.filter((g) => g.action === SLIDE).length > before2)
     const themes = await st(() => window.__avdp.getState().themes.map((t) => t.id))
     await st((id) => window.__avdp.getState().saveSettings({ themeByKind: { ...window.__avdp.getState().settings.themeByKind, message: id } }), themes[1])
-    const e2 = await next('ShowImage')
-    const f2 = e2 && png(e2.data.file)
+    const e2 = await next(SLIDE)
+    const f2 = e2 && png(fileOf(e2))
     check('Trocou o tema: Holyrics recebe a foto com o tema novo', !!f2 && f2.size !== f1?.size, `${f1?.size} → ${f2?.size} bytes`)
     got.length = 0
     await st(() => window.__avdp.getState().setBlank('black'))
     const b = await next('ShowImage')
-    check('F10 (tela preta) vai como foto', !!b && got.every((g) => g.action === 'ShowImage'))
+    check('F10 (tela preta) vai como foto, sem texto', !!b && got.every((g) => g.action === 'ShowImage'))
     await st(() => window.__avdp.getState().setBlank('black'))
-    await next('ShowImage')
+    await next(SLIDE)
+    // opção desligada: só a imagem, como na 1.7.0
+    got.length = 0
+    await st(() => window.__avdp.getState().saveSettings({ holyricsHtmlText: false, fadeMs: 298 }))
+    const off = await next('ShowImage')
+    check('"Texto nas saídas HTML" desligado: só ShowImage', !!off && got.every((g) => g.action === 'ShowImage'), JSON.stringify(got.map((g) => g.action)))
+    await st(() => window.__avdp.getState().saveSettings({ holyricsHtmlText: true }))
+    await next(SLIDE)
+    // Holyrics recusa a apresentação com texto (versão antiga, permissão): cai na imagem e o telão não fica vazio
+    refuse.add(SLIDE)
+    got.length = 0
+    await st(() => window.__avdp.getState().step(-1)) // o cursor está no último slide
+    const fb = await next('ShowImage')
+    check('Holyrics recusou o texto: manda a imagem', !!fb && got.map((g) => g.action).join() === `${SLIDE},ShowImage` && /^AVDP ao vivo\/slide-/.test(fb.data.file), JSON.stringify(got.map((g) => g.action)))
+    refuse.delete(SLIDE)
     got.length = 0
     await st(() => window.__avdp.getState().endPresentation())
     await sleep(800)
@@ -165,7 +186,7 @@ export default async ({ main, shot }) => {
     await inv('set_setting', { key: 'holyrics', value: orig.holyrics ?? '' })
     await st((b) => {
       const s = window.__avdp.getState()
-      s.saveSettings({ bibleViaHolyrics: b.via, holyricsImageDir: b.dir, msgFooter: b.footer, themeByKind: b.themeByKind, fadeMs: 300 })
+      s.saveSettings({ bibleViaHolyrics: b.via, holyricsImageDir: b.dir, msgFooter: b.footer, themeByKind: b.themeByKind, fadeMs: 300, holyricsHtmlText: b.html ?? true })
       window.__avdp.setState({ holyricsMode: false })
       s.setTab(b.tab)
       document.title = 'AVDP Busca'
