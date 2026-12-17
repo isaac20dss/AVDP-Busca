@@ -166,7 +166,7 @@ Pedido do Isaac (com foto do leitor no modo Slides):
   `docs/rodada-1.7/{caqui,caqui-reteste,issac,fotos}/` (1,2 GB: cópias de banco, perfis do WebView, prints) e
   `hook.cache.json` do impeccable. Identidade git local do repositório: `isaac20dss` (este PC não tinha nenhuma).
 - **O repositório no GitHub está PÚBLICO** (API sem login respondeu 200 em 2026-12-16). A seção da 12ª leva dizia privado.
-  `BÍBLIA/` (ACF, NVI, KJA) está no histórico: decisão do Isaac pendente (tirar do histórico ou voltar a privado).
+  `BÍBLIA/` (ACF, NVI, KJA) está no histórico. **Decisão do Isaac (2026-12-16): deixar público**, com a `BÍBLIA/` como está.
 - **Pedido (Isaac, 2026-12-16):** "quando estiver mandando as mensagens para o holyrics, já que manda em imagem, quero
   que para o html mande em texto, mantenha o normal mandando em imagem".
   - `lib.rs` `holyrics_capture_request`: slide com texto (sem F8/F9/F10) vai por `ShowQuickPresentation` com um slide
