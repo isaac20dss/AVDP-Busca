@@ -1,0 +1,56 @@
+{
+ "direction": "Asas da lupa",
+ "checks": [
+  {
+   "check": "stroke at 16 px",
+   "value": "1.76 px",
+   "pass_at": ">= 1.5 px",
+   "ok": true
+  },
+  {
+   "check": "counters at 16 px",
+   "value": "1 of 1",
+   "pass_at": "same as at 512 px",
+   "ok": true
+  },
+  {
+   "check": "ink on paper",
+   "value": "14.61:1",
+   "pass_at": ">= 4.5:1",
+   "ok": true
+  },
+  {
+   "check": "accent against paper or ink",
+   "value": "4.86:1",
+   "pass_at": ">= 3:1",
+   "ok": true
+  },
+  {
+   "check": "nearest reference",
+   "value": "0.129",
+   "pass_at": "< 0.856",
+   "ok": true
+  }
+ ],
+ "nearest": [
+  {
+   "score": 0.1288,
+   "ref": "refs/arena\\logotype-logomark\\37810233.png"
+  },
+  {
+   "score": 0.0469,
+   "ref": "refs/arena\\logotype-logomark\\32404301.jpg"
+  },
+  {
+   "score": 0.041,
+   "ref": "refs/arena\\gd-logos-marks-symbols\\38522633.jpg"
+  }
+ ],
+ "ink_share_by_size": {
+  "16": 0.294,
+  "32": 0.2916,
+  "64": 0.2942,
+  "512": 0.2929
+ },
+ "ok": true
+}

@@ -1,0 +1,56 @@
+{
+ "direction": "b de busca",
+ "checks": [
+  {
+   "check": "stroke at 16 px",
+   "value": "2.13 px",
+   "pass_at": ">= 1.5 px",
+   "ok": true
+  },
+  {
+   "check": "counters at 16 px",
+   "value": "1 of 1",
+   "pass_at": "same as at 512 px",
+   "ok": true
+  },
+  {
+   "check": "ink on paper",
+   "value": "13.24:1",
+   "pass_at": ">= 4.5:1",
+   "ok": true
+  },
+  {
+   "check": "accent against paper or ink",
+   "value": "5.55:1",
+   "pass_at": ">= 3:1",
+   "ok": true
+  },
+  {
+   "check": "nearest reference",
+   "value": "0.227",
+   "pass_at": "< 0.856",
+   "ok": true
+  }
+ ],
+ "nearest": [
+  {
+   "score": 0.2272,
+   "ref": "refs/w3\\bird-symbols\\36462800.png"
+  },
+  {
+   "score": 0.0987,
+   "ref": "refs/arena\\gd-logos-marks-symbols\\38456447.jpg"
+  },
+  {
+   "score": 0.0816,
+   "ref": "refs/arena\\gd-logos-marks-symbols\\21883505.png"
+  }
+ ],
+ "ink_share_by_size": {
+  "16": 0.3926,
+  "32": 0.3935,
+  "64": 0.3934,
+  "512": 0.3929
+ },
+ "ok": true
+}

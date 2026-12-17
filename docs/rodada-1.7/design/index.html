@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AVDP Busca — Rodada 1.7 · 3 Direções de Design Alternativo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --panel2: #1f242e; --border: #2a303d;
+    --text: #eef1f6; --muted: #98a2b3; --accent: #14b8a6;
+    --font-ui: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font: 14px/1.5 var(--font-ui); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+
+  .wrap { max-width: 1380px; margin: 0 auto; padding: 28px 24px 40px; }
+  .top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+  .kicker { font: 600 11px var(--font-mono); color: var(--accent); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 4px; }
+  h1 { font: 700 26px/1.15 'Space Grotesk', sans-serif; letter-spacing: -0.02em; }
+  .lead { color: var(--muted); max-width: 72ch; margin-top: 6px; font-size: 13.5px; }
+
+  /* CARDS */
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+  @media (max-width: 980px) { .cards { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px;
+    display: flex; flex-direction: column; gap: 12px; transition: border-color .15s;
+  }
+  .card.active { border-color: var(--c-acc); box-shadow: 0 0 0 1px var(--c-acc); }
+  .c-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .c-num { font: 700 11px var(--font-mono); padding: 3px 8px; border-radius: 99px; background: var(--panel2); color: var(--c-acc); border: 1px solid var(--border); }
+  .c-title { font: 700 18px/1.2 'Space Grotesk', sans-serif; }
+  .c-sub { font-size: 12.5px; color: var(--muted); }
+
+  .swatches { display: flex; gap: 6px; align-items: center; }
+  .sw { width: 22px; height: 22px; border-radius: 5px; border: 1px solid rgba(255,255,255,0.16); }
+  .sw-lbl { font: 500 11px var(--font-mono); color: var(--muted); margin-left: 4px; }
+
+  .meta-list { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: #d0d7e2; }
+  .meta-list li strong { color: var(--text); }
+
+  .c-btns { display: flex; gap: 8px; margin-top: auto; padding-top: 6px; flex-wrap: wrap; }
+  .btn {
+    padding: 7px 12px; border-radius: 7px; font-size: 12px; font-weight: 600; text-decoration: none;
+    background: var(--panel2); border: 1px solid var(--border); color: var(--text); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .btn:hover { border-color: #4b5563; }
+  .btn.primary { background: var(--c-acc); border-color: var(--c-acc); color: var(--c-ink, #0b0d11); }
+
+  /* LIVE PREVIEW STAGE */
+  .stage-box { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 24px; }
+  .stage-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px;
+    background: var(--panel2); border-bottom: 1px solid var(--border);
+  }
+  .seg { display: inline-flex; background: var(--bg); padding: 3px; border-radius: 7px; border: 1px solid var(--border); gap: 3px; }
+  .seg button {
+    padding: 5px 11px; border-radius: 5px; border: none; background: none; color: var(--muted);
+    font: 600 12px var(--font-ui); cursor: pointer;
+  }
+  .seg button.on { background: var(--panel2); color: var(--text); }
+  .open-full { margin-left: auto; font: 600 11.5px var(--font-mono); color: var(--accent); text-decoration: none; }
+  .open-full:hover { text-decoration: underline; }
+  iframe.preview { width: 100%; height: 680px; border: none; display: block; background: #000; }
+
+  /* TABLE */
+  .tbl-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow-x: auto; margin-bottom: 28px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { font: 600 11px var(--font-mono); text-transform: uppercase; color: var(--muted); background: var(--panel2); }
+  tr:last-child td { border-bottom: none; }
+
+  /* FOOTER */
+  .footer {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    padding-top: 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted);
+  }
+  .isaac-credit {
+    display: inline-flex; align-items: center; gap: 9px; padding: 7px 12px; border-radius: 9px;
+    background: #0f1419; border: 1px solid #26303b; color: #f6f6f3; font-size: 12.5px;
+  }
+  .isaac-credit strong { font-family: 'Space Grotesk', sans-serif; letter-spacing: -0.015em; }
+  .isaac-credit a { color: #14b8a6; text-decoration: none; font-family: var(--font-mono); font-size: 11.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="kicker">Rodada 1.7 · AVDP Busca · Design Alternativo</div>
+      <h1>3 Direções Práticas para o App Inteiro</h1>
+      <p class="lead">
+        Todos os mockups são interativos (troque entre <b>Mensagens</b>, <b>Bíblia</b> e <b>Letras</b>, clique em qualquer parágrafo/slide para enviar ao monitor <b>AO VIVO</b>, teste <b>F8/F9/F10/Esc</b> e abra as <b>Configurações</b> com busca de opções).
+      </p>
+    </div>
+  </header>
+
+  <section class="cards">
+    <!-- CARD 1 -->
+    <article class="card active" data-dir="1-mesa-de-corte" style="--c-acc:#f59e0b;--c-ink:#0c0e12;">
+      <div class="c-head">
+        <span class="c-num">DIREÇÃO 1</span>
+        <span style="font:500 11px var(--font-mono);color:var(--muted)">Densidade alta</span>
+      </div>
+      <div>
+        <div class="c-title">Mesa de Corte</div>
+        <div class="c-sub">Estilo console de vídeo ao vivo (ATEM / ProPresenter) para cabine escura.</div>
+      </div>
+      <div class="swatches">
+        <span class="sw" style="background:#0c0e12" title="#0c0e12"></span>
+        <span class="sw" style="background:#13161c" title="#13161c"></span>
+        <span class="sw" style="background:#f59e0b" title="#f59e0b"></span>
+        <span class="sw" style="background:#ef4444" title="#ef4444"></span>
+        <span class="sw-lbl">IBM Plex Sans + Mono</span>
+      </div>
+      <ul class="meta-list">
+        <li><strong>Paleta:</strong> grafite profundo + âmbar operacional (não compete com o vermelho NO AR).</li>
+        <li><strong>O que melhora:</strong> botões F8/F9/F10/Esc com LEDs em cima do monitor AO VIVO (menos trajeto de mouse), separação imediata entre PRÓXIMO e NO AR, Configurações em 2 colunas com resumo de status na lateral.</li>
+      </ul>
+      <div class="c-btns">
+        <button class="btn primary" onclick="loadPreview('1-mesa-de-corte','index.html')">Ver aqui</button>
+        <a class="btn" href="1-mesa-de-corte/index.html" target="_blank">Tela Principal ↗</a>
+        <a class="btn" href="1-mesa-de-corte/configuracoes.html" target="_blank">Configurações ↗</a>
+      </div>
+    </article>
+
+    <!-- CARD 2 -->
+    <article class="card" data-dir="2-pulpito-quente" style="--c-acc:#14b8a6;--c-ink:#0b1412;">
+      <div class="c-head">
+        <span class="c-num">DIREÇÃO 2</span>
+        <span style="font:500 11px var(--font-mono);color:var(--muted)">Densidade confortável</span>
+      </div>
+      <div>
+        <div class="c-title">Púlpito Quente</div>
+        <div class="c-sub">Editorial escuro quente para leitura longa de Mensagens e Bíblia sem fadiga.</div>
+      </div>
+      <div class="swatches">
+        <span class="sw" style="background:#141311" title="#141311"></span>
+        <span class="sw" style="background:#1c1a17" title="#1c1a17"></span>
+        <span class="sw" style="background:#14b8a6" title="#14b8a6"></span>
+        <span class="sw" style="background:#f0ece4" title="#f0ece4"></span>
+        <span class="sw-lbl">Jakarta + Newsreader</span>
+      </div>
+      <ul class="meta-list">
+        <li><strong>Paleta:</strong> carvão quente + creme suave + teal sereno (zero ofuscamento em 2–3h de culto).</li>
+        <li><strong>O que melhora:</strong> rail lateral estreito libera altura no topo; leitor em 72ch com serifa legível e faixa de prévia do trecho no rodapé; Configurações em lista editorial limpa.</li>
+      </ul>
+      <div class="c-btns">
+        <button class="btn primary" onclick="loadPreview('2-pulpito-quente','index.html')">Ver aqui</button>
+        <a class="btn" href="2-pulpito-quente/index.html" target="_blank">Tela Principal ↗</a>
+        <a class="btn" href="2-pulpito-quente/configuracoes.html" target="_blank">Configurações ↗</a>
+      </div>
+    </article>
+
+    <!-- CARD 3 -->
+    <article class="card" data-dir="3-luz-do-dia" style="--c-acc:#2563eb;--c-ink:#ffffff;">
+      <div class="c-head">
+        <span class="c-num">DIREÇÃO 3</span>
+        <span style="font:500 11px var(--font-mono);color:var(--muted)">Densidade equilibrada</span>
+      </div>
+      <div>
+        <div class="c-title">Luz do Dia</div>
+        <div class="c-sub">Estúdio claro de alto contraste + ilha escura dedicada ao telão AO VIVO.</div>
+      </div>
+      <div class="swatches">
+        <span class="sw" style="background:#f3f5f8" title="#f3f5f8"></span>
+        <span class="sw" style="background:#ffffff" title="#ffffff"></span>
+        <span class="sw" style="background:#2563eb" title="#2563eb"></span>
+        <span class="sw" style="background:#11151d" title="#11151d"></span>
+        <span class="sw-lbl">Instrument Sans + Mono</span>
+      </div>
+      <ul class="meta-list">
+        <li><strong>Paleta:</strong> papel-gelo + branco puro + cobalto + ilha escura na coluna direita.</li>
+        <li><strong>O que melhora:</strong> leitura AAA em cabine iluminada ou preparo de dia; separação psicológica instantânea entre preparo (claro) e telão ao vivo (escuro), reduzindo cliques acidentais.</li>
+      </ul>
+      <div class="c-btns">
+        <button class="btn primary" onclick="loadPreview('3-luz-do-dia','index.html')">Ver aqui</button>
+        <a class="btn" href="3-luz-do-dia/index.html" target="_blank">Tela Principal ↗</a>
+        <a class="btn" href="3-luz-do-dia/configuracoes.html" target="_blank">Configurações ↗</a>
+      </div>
+    </article>
+  </section>
+
+  <!-- INTERACTIVE STAGE -->
+  <section class="stage-box">
+    <div class="stage-bar">
+      <div class="seg" id="dirSeg">
+        <button class="on" data-dir="1-mesa-de-corte">1 · Mesa de Corte</button>
+        <button data-dir="2-pulpito-quente">2 · Púlpito Quente</button>
+        <button data-dir="3-luz-do-dia">3 · Luz do Dia</button>
+      </div>
+      <div class="seg" id="pageSeg">
+        <button class="on" data-page="index.html">Tela Principal</button>
+        <button data-page="configuracoes.html">Configurações</button>
+      </div>
+      <a class="open-full" id="fullLink" href="1-mesa-de-corte/index.html" target="_blank">Abrir em aba inteira ↗</a>
+    </div>
+    <iframe class="preview" id="frame" src="1-mesa-de-corte/index.html" title="Prévia do mockup"></iframe>
+  </section>
+
+  <!-- COMPARISON TABLE -->
+  <section class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Direção</th>
+          <th>Melhor cenário</th>
+          <th>Principal ganho prático</th>
+          <th>Esforço no CSS/React atual</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1 · Mesa de Corte</strong></td>
+          <td>Cabine escura, operação rápida com teclado/mouse durante culto dinâmico</td>
+          <td>Deck F8–F10/Esc com LED junto ao monitor AO VIVO + contraste âmbar/vermelho</td>
+          <td>Baixo–Médio (troca de tokens + mover barra F8–Esc para o LivePanel)</td>
+        </tr>
+        <tr>
+          <td><strong>2 · Púlpito Quente</strong></td>
+          <td>Pregações longas com leitura contínua de Mensagens e Bíblia</td>
+          <td>Rail lateral libera altura + serifa de leitura (72ch) reduz fadiga ocular</td>
+          <td>Médio (novo rail de módulos + tipografia do leitor)</td>
+        </tr>
+        <tr>
+          <td><strong>3 · Luz do Dia</strong></td>
+          <td>Igreja iluminada, preparo diurno da fila, operadores que preferem tema claro</td>
+          <td>Contraste AAA sem reflexo + ilha escura isola visualmente o que está no telão</td>
+          <td>Baixo (tema claro via tokens + escopo escuro no LivePanel)</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <footer class="footer">
+    <span>AVDP Busca · Rodada 1.7 · Mockups estáticos para decisão visual (nenhum arquivo de <code>app/</code> foi alterado).</span>
+    <div class="isaac-credit">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="3.50 6.00 41.00 36.00" width="20" height="18" aria-hidden="true">
+        <g fill="#f6f6f3">
+          <rect x="5" y="6" width="10.5" height="10" rx="2.5" ry="2.5"/>
+          <polygon points="5,20 15.5,20 15.5,33 9.5,42 3.5,42 8.5,33 5,33"/>
+        </g>
+        <polygon fill="#14b8a6" points="21,6 33,6 37.5,10.5 37.5,18.5 44.5,24 37.5,29.5 37.5,37.5 33,42 21,42 21,34.5 29.5,34.5 29.5,27 34.5,24 29.5,21 29.5,13.5 21,13.5"/>
+      </svg>
+      <span>Desenvolvido por <strong>isaac.dss</strong></span>
+      <span style="color:#6b7480;">·</span>
+      <a href="https://instagram.com/isaac.dss" target="_blank" rel="noreferrer">@isaac.dss</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+let curDir = '1-mesa-de-corte';
+let curPage = 'index.html';
+
+function loadPreview(dir, page) {
+  curDir = dir;
+  curPage = page;
+  const url = `${dir}/${page}`;
+  document.getElementById('frame').src = url;
+  document.getElementById('fullLink').href = url;
+  document.querySelectorAll('#dirSeg button').forEach(b => b.classList.toggle('on', b.dataset.dir === dir));
+  document.querySelectorAll('#pageSeg button').forEach(b => b.classList.toggle('on', b.dataset.page === page));
+  document.querySelectorAll('.card').forEach(c => c.classList.toggle('active', c.dataset.dir === dir));
+}
+
+document.querySelectorAll('#dirSeg button').forEach(b => b.addEventListener('click', () => loadPreview(b.dataset.dir, curPage)));
+document.querySelectorAll('#pageSeg button').forEach(b => b.addEventListener('click', () => loadPreview(curDir, b.dataset.page)));
+</script>
+</body>
+</html>

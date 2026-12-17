@@ -136,6 +136,8 @@ export interface MsgStats {
   translations: [string, number][]
   /** Cópias antigas escondidas: mesmo texto que o Tabernáculo da Fé traz revisado. */
   superseded: number
+  /** Capítulos das Eras importados antes da 1.7, sem página: reimportar o zip resolve. */
+  book_no_page: number
   year_min: number | null
   year_max: number | null
 }
@@ -228,6 +230,11 @@ export interface Paragraph {
   num: number
   seq: number
   text: string
+  /** Página do livro (Eras, "pág. 91"); 0 = sem página. */
+  page?: number
+  /** Eras Completo: capítulo de onde o bloco vem (índice) e o seq dele no capítulo. */
+  ch?: number
+  srcSeq?: number
 }
 
 export interface MsgHit {

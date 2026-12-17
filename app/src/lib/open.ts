@@ -2,11 +2,12 @@
 import { api } from '../api'
 import { markLabel, useBible } from '../state/bible'
 import { useMsg } from '../state/msg'
+import { ERAS_BOOK_ID } from './erasBook'
 import { useApp } from '../store'
 import type { ItemKind, MediaRef } from '../types'
 import { slideOptsFor } from './fit'
 import { mediaItem } from './media'
-import { songItem, textItem } from './slides'
+import { isBook, paraMark, songItem, textItem } from './slides'
 
 export async function openRef(kind: ItemKind, ref: Record<string, unknown>, projectIt = false) {
   const app = useApp.getState()
@@ -51,7 +52,7 @@ export async function openPlaylistItem(i: number) {
   await openRef(p.kind, JSON.parse(p.ref))
 }
 
-/** Põe a prévia no ar (Enter): o slide escolhido; na Bíblia, com versículos escolhidos, o trecho. */
+/** Põe a prévia no ar (Enter): o slide escolhido; na Bíblia (versículos escolhidos) e em Mensagens, o trecho. */
 export function projectPreview() {
   const app = useApp.getState()
   if (app.tab === 'biblia' && app.item?.kind === 'verse') {
@@ -60,6 +61,8 @@ export function projectPreview() {
     if (b.blockedByLanguage()) return useBible.setState({ needConfirm: true })
     if (b.sel.length > 1) return b.projectSelection()
   }
+  const trecho = useMsg.getState().trecho
+  if (app.tab === 'mensagens' && app.item?.kind === 'message' && trecho) return app.project(trecho, 0)
   if (app.item) app.project(app.item, app.cursor)
 }
 
@@ -71,8 +74,17 @@ export function addCurrentToPlaylist() {
   if (item.kind === 'message') {
     const m = useMsg.getState()
     const p = m.paras.find((x) => x.seq === m.focusSeq)
+    // Eras Completo: guarda o capítulo e o bloco reais (a lista e o .avdpfila abrem em outro PC e na versão antiga)
+    if (m.group?.id === ERAS_BOOK_ID) {
+      const c = m.chapters[p?.ch ?? 0]
+      if (!c) return
+      const mark = p ? paraMark(p, true) : ''
+      const label = `${c.code} ${c.title}${mark ? ` — ${mark}` : ''}${p ? `: ${p.text.slice(0, 60)}…` : ''}`
+      return app.addToPlaylist(item, label, { groupId: c.groupId, variantId: c.variantId, seq: p?.srcSeq ?? null, num: p?.num ?? null })
+    }
     const code = m.group?.code ?? ''
-    const label = p ? `${code} ${item.title} — §${p.num}: ${p.text.slice(0, 60)}…` : `${code} ${item.title}`
+    const mark = p ? paraMark(p, isBook(m.group?.variants.find((v) => v.id === m.variantId)?.source)) : ''
+    const label = p ? `${code} ${item.title}${mark ? ` — ${mark}` : ''}: ${p.text.slice(0, 60)}…` : `${code} ${item.title}`
     app.addToPlaylist(item, label, { ...item.ref, seq: p?.seq ?? null, num: p?.num ?? null })
   } else if (item.kind === 'verse') {
     // versículo selecionado ou o trecho escolhido (Ctrl/Shift+clique), com a versão

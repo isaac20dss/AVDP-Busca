@@ -1,0 +1,98 @@
+{
+ "name": "AVDP Busca",
+ "title": "A de rapina",
+ "idea": "O A de AVDP com a ponta em gancho de bico e o vazio redondo da lente.",
+ "grid": 48,
+ "mark": [
+  {
+   "shape": "polygon",
+   "points": [
+    [
+     17,
+     6
+    ],
+    [
+     29,
+     6
+    ],
+    [
+     46,
+     44
+    ],
+    [
+     36,
+     44
+    ],
+    [
+     23,
+     15
+    ],
+    [
+     12,
+     44
+    ],
+    [
+     2,
+     44
+    ]
+   ]
+  },
+  {
+   "shape": "polygon",
+   "points": [
+    [
+     22,
+     6
+    ],
+    [
+     36,
+     6
+    ],
+    [
+     43,
+     10
+    ],
+    [
+     44,
+     18
+    ],
+    [
+     39,
+     14
+    ],
+    [
+     33,
+     12
+    ],
+    [
+     25,
+     12
+    ]
+   ]
+  },
+  {
+   "shape": "ring",
+   "cx": 24,
+   "cy": 32.5,
+   "r": 7.5,
+   "width": 4
+  }
+ ],
+ "wordmark": {
+  "text": "AVDP Busca",
+  "font": "Fraunces",
+  "weight": 800,
+  "tracking": -10
+ },
+ "lockup": {
+  "mark_scale": 1.8,
+  "gap": 0.7
+ },
+ "palette": {
+  "ink": "#2a1640",
+  "paper": "#f6f2f8",
+  "accent": "#c7922f",
+  "neutral": "#8d8299",
+  "tint": "#e7deec"
+ }
+}

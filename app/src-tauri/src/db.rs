@@ -217,6 +217,16 @@ pub fn migrate(conn: &Connection) -> Result<()> {
              COMMIT;",
         )?;
     }
+    if v < 6 {
+        // página do livro (Eras: "91-1" = pág. 91, § 1); 0 = sem página (mensagens, Eras importadas antes)
+        conn.execute_batch(
+            "BEGIN;
+             ALTER TABLE msg_paragraphs ADD COLUMN page INTEGER NOT NULL DEFAULT 0;
+             ALTER TABLE msg_backup ADD COLUMN page INTEGER NOT NULL DEFAULT 0;
+             INSERT OR REPLACE INTO meta VALUES ('schema', '6');
+             COMMIT;",
+        )?;
+    }
     Ok(())
 }
 

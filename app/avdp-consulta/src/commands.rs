@@ -236,7 +236,7 @@ fn paragraphs(a: &Args) -> Result<Value> {
         let parts = chunk_text(&p.text, max);
         let n = parts.len();
         for (k, t) in parts.into_iter().enumerate() {
-            slides.push(json!({ "text": t, "num": p.num, "seq": p.seq, "part": k + 1, "parts": n }));
+            slides.push(json!({ "text": t, "num": p.num, "seq": p.seq, "page": p.page, "part": k + 1, "parts": n }));
         }
     }
     let start_slide = start_slide.min(slides.len().saturating_sub(1));

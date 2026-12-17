@@ -68,7 +68,7 @@ export function BiblePanel() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
-      if (useApp.getState().modal || e.ctrlKey || e.altKey || e.metaKey) return
+      if (useApp.getState().modal || document.querySelector('.ask-back') || e.ctrlKey || e.altKey || e.metaKey) return
       if (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName)) return
       if (e.key.length === 1 && /[\p{L}\d]/u.test(e.key)) {
         e.preventDefault()

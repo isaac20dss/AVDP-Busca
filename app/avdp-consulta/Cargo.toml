@@ -1,6 +1,6 @@
 [package]
 name = "avdp-consulta"
-version = "1.0.0"
+version = "1.7.0"
 description = "Consulta das Mensagens do AVDP Busca para o módulo do Holyrics"
 authors = ["Isaac"]
 edition = "2024"

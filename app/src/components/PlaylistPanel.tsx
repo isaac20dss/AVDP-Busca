@@ -7,7 +7,8 @@ import { openPlaylistItem, openRef } from '../lib/open'
 import { useApp } from '../store'
 import type { Playlist } from '../types'
 import { Icon } from './icons'
-import { useShallow } from 'zustand/react/shallow'
+import { useShallow } from 'zustand/react/shallow'
+import { confirm, prompt } from './Confirm'
 
 const KIND_ICON = { song: 'music', verse: 'book', message: 'message', text: 'text', media: 'image' } as const
 
@@ -61,7 +62,7 @@ export function PlaylistPanel() {
   }, [])
 
   const create = async () => {
-    const name = prompt('Nome da nova lista:', todayName())
+    const name = await prompt('Nome da nova lista:', todayName())
     if (!name) return
     const id = await api.playlistCreate(name)
     await refresh(id)
@@ -140,7 +141,8 @@ export function PlaylistPanel() {
   const remove = async () => {
     if (!playlistId) return
     const cur = lists.find((l) => l.id === playlistId)
-    if (!(await confirm(`Excluir a lista "${cur?.name}"?`))) return
+    const n = playlist.length
+    if (!(await confirm(`Excluir a lista "${cur?.name}" com ${n} ${n === 1 ? 'item' : 'itens'}? Isto não pode ser desfeito.`))) return
     await api.playlistDelete(playlistId)
     useApp.getState().setPlaylist(null, [])
     await refresh()
@@ -158,10 +160,10 @@ export function PlaylistPanel() {
           ))}
         </select>
         <button className="icon-btn" onClick={undoPlaylist} disabled={!undo.length} title="Desfazer (Ctrl+Z)">
-          <Icon name="prev" size={14} />
+          <Icon name="undo" size={15} />
         </button>
         <button className="icon-btn" onClick={redoPlaylist} disabled={!redo.length} title="Refazer (Ctrl+Y)">
-          <Icon name="next" size={14} />
+          <Icon name="redo" size={15} />
         </button>
         <button className="icon-btn" onClick={() => create().catch(fail)} title="Nova lista">
           <Icon name="plus" />
@@ -175,7 +177,8 @@ export function PlaylistPanel() {
         <button className="icon-btn" onClick={sendToHolyrics} disabled={!playlist.length || sending} title="Enviar esta lista ao Holyrics (vai para a lista de reprodução aberta nele)">
           <Icon name="send" />
         </button>
-        <button className="icon-btn" onClick={() => remove().catch(fail)} title="Excluir lista">
+        <span className="pl-gap" />
+        <button className="icon-btn danger" onClick={() => remove().catch(fail)} disabled={!playlistId} title="Excluir esta lista">
           <Icon name="trash" />
         </button>
       </div>

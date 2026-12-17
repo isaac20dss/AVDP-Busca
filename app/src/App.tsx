@@ -20,7 +20,8 @@ import { loadCustomFonts } from './lib/fonts'
 import { CTRL_KEY, comboFromEvent, effectiveMap, type ActionId } from './lib/hotkeys'
 import { addCurrentToPlaylist, editCurrent, openPlaylistItem, projectPreview } from './lib/open'
 import { nextVersion, versionAt } from './state/bible'
-import { loadSettings, useApp, type Tab } from './store'
+import { escGuarded, holyricsSerial, loadSettings, useApp, type Tab } from './store'
+import { AskHost } from './components/Confirm'
 
 /**
  * Janela que só abre quando pedida: carrega à parte (o app abre mais rápido) e é buscada em segundo plano
@@ -100,6 +101,7 @@ function run(action: ActionId) {
     case 'black':
       return s.setBlank('black')
     case 'exit':
+      if (escGuarded()) return
       return s.endPresentation()
     case 'toggleProjection': {
       const open = !s.projectionOpen
@@ -180,6 +182,20 @@ async function startupSync(map: Record<string, string>) {
 export default function App() {
   const tab = useApp((s) => s.tab)
   const modal = useApp((s) => s.modal)
+  // janela fechando: continua montada mais 120 ms (sem foco nem clique) só para sair com fade; com movimento
+  // reduzido, some na hora. Calculado no próprio render: a janela não desmonta e remonta no meio
+  const [prevModal, setPrevModal] = useState(modal)
+  const [ghost, setGhost] = useState<typeof modal>(null)
+  if (modal !== prevModal) {
+    setPrevModal(modal)
+    setGhost(!modal && prevModal && !matchMedia('(prefers-reduced-motion: reduce)').matches ? prevModal : null)
+  }
+  useEffect(() => {
+    if (!ghost) return
+    const t = setTimeout(() => setGhost(null), 120)
+    return () => clearTimeout(t)
+  }, [ghost])
+  const shown = modal ?? ghost
   const hotkeys = useApp((s) => s.settings.hotkeys)
   const [ready, setReady] = useState(!inTauri())
   const [firstRun, setFirstRun] = useState(false)
@@ -238,7 +254,11 @@ export default function App() {
       try {
         do {
           again = false
-          await api.holyricsShowCapture(useApp.getState().settings.holyricsImageDir)
+          // na fila do Holyrics (store.ts): depois de um Esc já pedido, não tira foto nenhuma
+          await holyricsSerial(async () => {
+            const now = useApp.getState()
+            if (now.live && !now.liveViaHolyrics) await api.holyricsShowCapture(now.settings.holyricsImageDir)
+          })
         } while (again)
       } catch (e) {
         useApp.getState().fail(e)
@@ -265,6 +285,7 @@ export default function App() {
       const action = map.get(combo)
       if (!action) return
       const s = useApp.getState()
+      if (document.querySelector('.ask-back')) return // pergunta aberta (Confirm.tsx): Enter/Esc são dela
       if (s.modal && !IN_MODAL.has(action) && !(action === 'searchGlobal' && s.modal.type === 'search')) return
       if (isTyping(e) && !GLOBAL_ACTIONS.has(action)) return
       e.preventDefault()
@@ -306,16 +327,19 @@ export default function App() {
         </aside>
       </div>
       <AudioPlayer />
-      <Suspense fallback={null}>
-        {modal?.type === 'song' && <SongEditor initial={modal.song} />}
-        {modal?.type === 'import' && <ImportDialog target={modal.target} />}
-        {modal?.type === 'settings' && <SettingsDialog initialTab={modal.tab} />}
-        {modal?.type === 'theme' && <ThemeEditor initial={modal.theme} />}
-        {modal?.type === 'search' && <GlobalSearch />}
-        {modal?.type === 'text' && <TextEditor id={modal.id} />}
-        {firstRun && <Welcome onClose={() => setFirstRun(false)} />}
-      </Suspense>
+      <div className={`modal-host${!modal && ghost ? ' leaving' : ''}`} inert={!modal && !!ghost}>
+        <Suspense fallback={null}>
+          {shown?.type === 'song' && <SongEditor initial={shown.song} />}
+          {shown?.type === 'import' && <ImportDialog target={shown.target} />}
+          {shown?.type === 'settings' && <SettingsDialog initialTab={shown.tab} />}
+          {shown?.type === 'theme' && <ThemeEditor initial={shown.theme} />}
+          {shown?.type === 'search' && <GlobalSearch />}
+          {shown?.type === 'text' && <TextEditor id={shown.id} />}
+          {firstRun && <Welcome onClose={() => setFirstRun(false)} />}
+        </Suspense>
+      </div>
       <Toasts />
+      <AskHost />
     </div>
   )
 }

@@ -130,6 +130,7 @@ function chunkGlued(t: string, max: number): string[] {
     } else cur += s
   }
   if (cur.trim()) out.push(cur.trim())
+  keepClosers(out)
   // evita último pedaço minúsculo
   if (out.length > 1 && out[out.length - 1].length < max / 4) {
     const last = out.pop()!
@@ -138,11 +139,52 @@ function chunkGlued(t: string, max: number): string[] {
   return out
 }
 
+// Fechamento no começo do pedaço: `]`, `)`, `}`, `»`, aspas, com a pontuação grudada e até entre eles ("].", "].)",
+// "»;"), e depois espaço, fim ou travessão colado ("]—e"). A aspa reta (") só fecha se há uma aberta antes no parágrafo
+// (nº ímpar delas): em `princípio. " " E…` a 1ª fecha e a 2ª abre. Mesma regra no `slides.rs` do plugin.
+const CLOSER = /^(?:[\])}»”’"][.,;:!?…]*)+(?=\s|$|[—–])/
+const quotes = (s: string) => s.split('"').length - 1
+
+/**
+ * O fechamento não começa slide sozinho: "[Congregação: Amém.]" partido em "…Amém." + "] E então…" devolve o "]" ao
+ * slide de antes (sem espaço; pedaço que fica vazio sai). Com palavras antes dele no slide seguinte, fica onde está.
+ */
+function keepClosers(out: string[]) {
+  for (let i = 1; i < out.length; i++) {
+    // confere de novo o mesmo pedaço: em "[Amém.] ) E…" o ")" também volta (com o espaço que tinha)
+    for (let again = false; ; again = true) {
+      const m = out[i].match(CLOSER)
+      if (!m || (m[0].includes('"') && quotes(out.slice(0, i).join(' ')) % 2 === 0)) break
+      out[i - 1] += (again ? ' ' : '') + m[0]
+      const rest = out[i].slice(m[0].length).trim()
+      if (rest) out[i] = rest
+      else {
+        out.splice(i--, 1)
+        break
+      }
+    }
+  }
+}
+
 /**
  * Pedaços de um parágrafo para o telão: `chunkText` e, depois, o pedaço curto (menos de `merge`
  * caracteres, como um "3." sozinho) vai junto com o vizinho menor — só esse slide fica com a letra menor.
  */
 export function paraChunks(text: string, max: number, merge = 0): string[] {
+  // o leitor e os slides dividem o mesmo bloco com os mesmos números: a 2ª vez sai do cache (o livro das Eras inteiro,
+  // 1.372 blocos, gastava ~0,4 s só aqui ao abrir). Cópia: quem recebe pode mexer sem estragar o guardado.
+  const key = `${max}|${merge}|${text}`
+  const hit = chunkCache.get(key)
+  if (hit) return hit.slice()
+  const out = splitChunks(text, max, merge)
+  chunkCache.set(key, out.slice())
+  // shortcut: limite fixo de 6.000 blocos (≈ 4 livros das Eras); tira o mais antigo, sem LRU de verdade
+  if (chunkCache.size > 6000) chunkCache.delete(chunkCache.keys().next().value!)
+  return out
+}
+const chunkCache = new Map<string, string[]>()
+
+function splitChunks(text: string, max: number, merge: number): string[] {
   const out = chunkText(text, max)
   while (merge > 0 && out.length > 1) {
     let k = -1
@@ -171,13 +213,29 @@ export function paraText(text: string, num: number): string {
 
 export const DEFAULT_MSG_FOOTER = '{codigo} · {titulo} · §{num}'
 export const FOOTER_FIELDS = ['codigo', 'titulo', 'num', 'local', 'traducao'] as const
-export type FooterInfo = { codigo: string; titulo: string; num: number; local?: string; traducao?: string }
+/** `book`: livro das Eras (source "livro") — o número é a página, com "pág." no lugar do símbolo do §. */
+export type FooterInfo = { codigo: string; titulo: string; num: number; local?: string; traducao?: string; book?: boolean; page?: number }
+
+/** Livro (Eras) em vez de mensagem: mostra a página do livro, não o parágrafo (Isaac, 2026-12-02). */
+export const isBook = (source?: string) => source === 'livro'
+
+/**
+ * Número do parágrafo como o operador vê: "§12" (ou o símbolo das Configurações) nas mensagens, "pág. 91" nas Eras.
+ * Sem número (introdução, Eras importadas sem página): vazio, nunca o número da linha disfarçado de página.
+ */
+export function paraMark(p: { num: number; page?: number }, book: boolean, symbol = '§'): string {
+  if (book) return (p.page ?? 0) > 0 ? `pág. ${p.page}` : ''
+  return p.num > 0 ? `${symbol}${p.num}` : ''
+}
 
 /** Rodapé das mensagens pelo modelo ("{codigo} · {titulo} · §{num}"). Sem número (introdução), o "§{num}" sai. */
 export function msgFooter(template: string, v: FooterInfo): string {
   let t = template.trim() || DEFAULT_MSG_FOOTER
-  if (v.num <= 0) t = t.replace(/[^·|•{}]*\{num\}[^·|•{}]*/g, '')
-  const vals: Record<string, string> = { codigo: v.codigo, titulo: v.titulo, num: v.num > 0 ? String(v.num) : '', local: v.local ?? '', traducao: v.traducao ?? '' }
+  const num = v.book ? (v.page ?? 0) : v.num
+  if (num <= 0) t = t.replace(/[^·|•{}]*\{num\}[^·|•{}]*/g, '')
+  // Eras: o que vem grudado antes do {num} (§, ¶, "par.", "nº") vira "pág."
+  else if (v.book) t = t.replace(/(^|[·|•])[^·|•{}]*\{num\}/g, (_, sep: string) => `${sep} pág. {num}`)
+  const vals: Record<string, string> = { codigo: v.codigo, titulo: v.titulo, num: num > 0 ? String(num) : '', local: v.local ?? '', traducao: v.traducao ?? '' }
   return t
     .replace(/\{(codigo|titulo|num|local|traducao)\}/g, (_, k: string) => vals[k])
     .replace(/([·|•])(\s*[·|•])+/g, '$1')
@@ -187,15 +245,15 @@ export function msgFooter(template: string, v: FooterInfo): string {
 
 export function messageSlides(
   paras: Paragraph[],
-  info: { code: string; title: string; local?: string; translation?: string; footer?: string },
+  info: { code: string; title: string; local?: string; translation?: string; footer?: string; book?: boolean },
   opt: SlideOptions,
 ): Slide[] {
   const slides: Slide[] = []
   for (const p of paras) {
     const parts = paraChunks(p.text, opt.chunkChars, opt.mergeChars ?? 0)
-    const footer = msgFooter(info.footer ?? DEFAULT_MSG_FOOTER, { codigo: info.code, titulo: info.title, num: p.num, local: info.local, traducao: info.translation })
+    const footer = msgFooter(info.footer ?? DEFAULT_MSG_FOOTER, { codigo: info.code, titulo: info.title, num: p.num, local: info.local, traducao: info.translation, book: info.book, page: p.page })
     parts.forEach((t, i) => {
-      const n = p.num > 0 ? `§${p.num}` : 'intro'
+      const n = paraMark(p, !!info.book) || (info.book ? '—' : 'intro')
       slides.push({
         text: t,
         label: parts.length > 1 ? `${n} (${i + 1}/${parts.length})` : n,

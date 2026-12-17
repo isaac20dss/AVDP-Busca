@@ -5,17 +5,30 @@ import { textItem, textSlides } from '../lib/slides'
 import { useApp } from '../store'
 import type { TextDoc } from '../types'
 import { Modal } from './Modal'
+import { confirm } from './Confirm'
 import { Icon } from './icons'
 import { useShallow } from 'zustand/react/shallow'
 
 export function TextEditor({ id }: { id: number }) {
   const { setModal, settings, fail, toast, request, openItem } = useApp(useShallow((s) => ({ setModal: s.setModal, settings: s.settings, fail: s.fail, toast: s.toast, request: s.request, openItem: s.openItem })))
   const [doc, setDoc] = useState<TextDoc>({ id: 0, title: '', body: '', source: '' })
+  const [orig, setOrig] = useState<TextDoc>(doc)
   useEffect(() => {
-    if (id) api.textGet(id).then(setDoc).catch(fail)
+    if (id)
+      api
+        .textGet(id)
+        .then((d) => {
+          setDoc(d)
+          setOrig(d)
+        })
+        .catch(fail)
   }, [id, fail])
   const slides = useMemo(() => textSlides(doc, slideOptsFor('text')), [doc, settings.slide]) // eslint-disable-line react-hooks/exhaustive-deps
   const close = () => setModal(null)
+  // Esc, clique fora ou × com algo digitado: pergunta antes de jogar fora
+  const tryClose = async () => {
+    if (JSON.stringify(doc) === JSON.stringify(orig) || (await confirm('Descartar as alterações deste texto?'))) close()
+  }
   const save = async () => {
     try {
       const nid = await api.textSave(doc)
@@ -30,7 +43,7 @@ export function TextEditor({ id }: { id: number }) {
   return (
     <Modal
       title={id ? 'Editar texto' : 'Novo texto'}
-      onClose={close}
+      onClose={tryClose}
       wide
       footer={
         <>
@@ -55,6 +68,7 @@ export function TextEditor({ id }: { id: number }) {
         </div>
         <div className="editor-preview">
           <div className="grid-title">{slides.length} slides</div>
+          {!slides.length && <p className="editor-empty">Os slides aparecem aqui conforme você escreve.</p>}
           <div className="slide-grid small">
             {slides.map((s, i) => (
               <div key={i} className="slide-card">

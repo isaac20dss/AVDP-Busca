@@ -1,0 +1,96 @@
+{
+ "name": "AVDP Busca",
+ "title": "Olho na lente",
+ "idea": "Dentro da lente, o olho da águia: a sobrancelha de rapina em cunha termina no gancho do bico.",
+ "grid": 48,
+ "mark": [
+  {
+   "shape": "ring",
+   "cx": 20,
+   "cy": 20,
+   "r": 16,
+   "width": 4.5
+  },
+  {
+   "shape": "polygon",
+   "points": [
+    [
+     7.5,
+     18
+    ],
+    [
+     27,
+     12.5
+    ],
+    [
+     31.5,
+     14
+    ],
+    [
+     32.5,
+     19
+    ],
+    [
+     31,
+     23.5
+    ],
+    [
+     28.5,
+     20
+    ],
+    [
+     26,
+     18.5
+    ],
+    [
+     8.5,
+     22.5
+    ]
+   ]
+  },
+  {
+   "shape": "circle",
+   "cx": 20,
+   "cy": 24,
+   "r": 3.6
+  },
+  {
+   "shape": "polygon",
+   "points": [
+    [
+     30,
+     34
+    ],
+    [
+     34,
+     30
+    ],
+    [
+     46,
+     42
+    ],
+    [
+     42,
+     46
+    ]
+   ]
+  }
+ ],
+ "wordmark": {
+  "text": "AVDP Busca",
+  "font": "Space Grotesk",
+  "weight": 600,
+  "tracking": -10
+ },
+ "lockup": {
+  "mark_scale": 1.8,
+  "gap": 0.7
+ },
+ "palette": {
+  "ink": "#14161b",
+  "paper": "#f4f2ec",
+  "accent": "#d9a42b",
+  "neutral": "#8a8d94",
+  "tint": "#e6e2d6"
+ }
+}

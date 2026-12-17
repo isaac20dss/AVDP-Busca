@@ -295,7 +295,7 @@ pub fn import(conn: &mut Connection, f: &FilaFile, downloaded: &HashMap<String, 
         }
         None => {
             let taken: bool = conn.query_row("SELECT count(*) FROM playlists WHERE name=?1", [&f.name], |r| r.get::<_, i64>(0))? > 0;
-            let name = if taken { format!("{} (de {})", f.name, if f.from.is_empty() { "outro PC" } else { &f.from }) } else { f.name.clone() };
+            let name = if taken { with_origin(&f.name, &f.from) } else { f.name.clone() };
             let id = songs::create_playlist(conn, &name)?;
             imports.insert(f.id.clone(), id);
             id
@@ -366,6 +366,19 @@ fn upsert_text(conn: &Connection, t: &TextDoc, rep: &mut FilaReport) -> Result<i
     }
 }
 
+/// Nome da lista importada que já existe aqui: "{nome} (de {PC})", sem empilhar o "(de …)" que o nome já trazia
+/// (lista que foi e voltou entre os PCs).
+fn with_origin(name: &str, from: &str) -> String {
+    let mut base = name.trim_end();
+    while let Some(i) = base.rfind(" (de ") {
+        if !base.ends_with(')') {
+            break;
+        }
+        base = base[..i].trim_end();
+    }
+    format!("{} (de {})", base, if from.is_empty() { "outro PC" } else { from })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -396,6 +409,15 @@ mod tests {
         )
         .unwrap();
         tx.commit().unwrap();
+    }
+
+    #[test]
+    fn origin_suffix_does_not_stack() {
+        assert_eq!(with_origin("DOM, 18/10/2026", "PC-A"), "DOM, 18/10/2026 (de PC-A)");
+        assert_eq!(with_origin("DOM, 18/10/2026 (de PC-A)", "PC-A"), "DOM, 18/10/2026 (de PC-A)");
+        assert_eq!(with_origin("DOM, 18/10/2026 (de PC-A) (de PC-A)", "PC-B"), "DOM, 18/10/2026 (de PC-B)");
+        assert_eq!(with_origin("Culto", ""), "Culto (de outro PC)");
+        assert_eq!(with_origin("Culto (dez)", "PC-A"), "Culto (dez) (de PC-A)");
     }
 
     #[test]

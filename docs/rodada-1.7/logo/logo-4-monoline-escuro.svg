@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Fundo ícone -->
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="#14171f"/>
+  <!-- Aro da lupa (traço uniforme 32px) -->
+  <circle cx="212" cy="208" r="124" fill="none" stroke="#f2f4f8" stroke-width="32"/>
+  <!-- Cabo da lupa (traço uniforme 36px) -->
+  <line x1="306" y1="302" x2="420" y2="416" stroke="#f2f4f8" stroke-width="36" stroke-linecap="round"/>
+  <!-- Cabeça de águia em monoline geométrico: nuca -> crista/testa -> bico adunco nítido -> corte da mandíbula -->
+  <path d="M126 254 C126 184 166 144 218 144 C264 144 294 170 296 222 L276 206 C262 202 246 208 236 220"
+        fill="none" stroke="#f2b438" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Sobrancelha reta decidida -->
+  <line x1="194" y1="184" x2="246" y2="178" stroke="#f2f4f8" stroke-width="18" stroke-linecap="round"/>
+  <!-- Olho (ponto de foco azul) -->
+  <circle cx="216" cy="204" r="13" fill="#5c9aff"/>
+</svg>

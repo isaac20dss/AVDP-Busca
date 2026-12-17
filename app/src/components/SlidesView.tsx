@@ -7,7 +7,7 @@ import { Icon } from './icons'
 import { useShallow } from 'zustand/react/shallow'
 
 export function SlidesView() {
-  const { item, cursor, setCursor, live, liveIndex, project, step, addToPlaylist, setModal, fail, toast, settings } = useApp(useShallow((s) => ({ item: s.item, cursor: s.cursor, setCursor: s.setCursor, live: s.live, liveIndex: s.liveIndex, project: s.project, step: s.step, addToPlaylist: s.addToPlaylist, setModal: s.setModal, fail: s.fail, toast: s.toast, settings: s.settings })))
+  const { item, cursor, setCursor, live, liveIndex, project, step, addToPlaylist, setModal, fail, toast, settings, tab } = useApp(useShallow((s) => ({ item: s.item, cursor: s.cursor, setCursor: s.setCursor, live: s.live, liveIndex: s.liveIndex, project: s.project, step: s.step, addToPlaylist: s.addToPlaylist, setModal: s.setModal, fail: s.fail, toast: s.toast, settings: s.settings, tab: s.tab })))
   const gridRef = useRef<HTMLDivElement>(null)
   const isLive = !!item && live?.key === item.key
   // tecla configurada em Configurações → Atalhos (a primeira de cada ação)
@@ -20,8 +20,8 @@ export function SlidesView() {
   if (!item || (item.kind !== 'song' && item.kind !== 'text'))
     return (
       <div className="center-empty">
-        <Icon name="music" size={40} />
-        <p>Escolha uma música ou texto à esquerda.</p>
+        <Icon name={tab === 'textos' ? 'text' : 'music'} size={40} />
+        <p>{tab === 'textos' ? 'Escolha um texto à esquerda.' : 'Escolha uma música à esquerda.'}</p>
         <p className="hint">
           Clique num slide para projetar • <kbd>{k('next')}</kbd> próximo • <kbd>{k('prev')}</kbd> anterior • <kbd>{k('black')}</kbd> tela preta • <kbd>{k('exit')}</kbd>{' '}
           encerrar • <kbd>{k('searchGlobal')}</kbd> busca geral
@@ -61,18 +61,18 @@ export function SlidesView() {
           <button
             onClick={() => (isLive ? step(1) : project(item, cursor))}
             disabled={isLive && liveIndex >= item.slides.length - 1}
-            title={isLive ? 'Próximo slide' : 'Começar pelo slide selecionado'}
+            title={isLive ? 'Próximo slide (→)' : 'Começar pelo slide selecionado'}
           >
-            <Icon name="next" />
+            <Icon name="next" /> {isLive ? 'Próximo' : 'Começar'}
           </button>
           <button onClick={() => addToPlaylist(item)} title="Adicionar à lista de reprodução">
-            <Icon name="list" /> Lista
+            <Icon name="list" /> <span className="tb-label">Lista</span>
           </button>
           <button onClick={edit} title="Editar (F2)">
-            <Icon name="edit" /> Editar
+            <Icon name="edit" /> <span className="tb-label">Editar</span>
           </button>
           <button onClick={toHolyrics} title="Mostrar no Holyrics (apresentação rápida, pela API)">
-            <Icon name="send" /> Holyrics
+            <Icon name="send" /> <span className="tb-label">Holyrics</span>
           </button>
         </div>
       </div>

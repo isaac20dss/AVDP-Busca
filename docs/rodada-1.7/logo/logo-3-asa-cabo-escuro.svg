@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="clip-lens-3-dark">
+      <circle cx="204" cy="204" r="110"/>
+    </clipPath>
+  </defs>
+  <!-- Fundo ícone -->
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="#15171d"/>
+  <!-- Asa aerodinâmica varrendo da base do aro e abrindo em 3 penas primárias como cabo -->
+  <!-- Pena primária 1 (superior, longa e curva) -->
+  <path d="M294 274 C354 304 406 336 446 376 C428 394 398 396 364 380 L282 320 Z" fill="#edb340"/>
+  <!-- Pena primária 2 (central, ponta mais longa do cabo) -->
+  <path d="M272 296 C332 338 386 382 426 432 C402 444 370 436 336 410 L254 334 Z" fill="#d99824"/>
+  <!-- Pena primária 3 (inferior, fechando a curva da asa) -->
+  <path d="M236 312 C284 358 326 402 356 448 C332 454 304 442 276 414 L212 336 Z" fill="#b87a14"/>
+  <!-- Aro da lupa -->
+  <circle cx="204" cy="204" r="118" fill="#1b2334" stroke="#edb340" stroke-width="32"/>
+  <!-- Águia minimalista em voo dentro da lente -->
+  <g clip-path="url(#clip-lens-3-dark)">
+    <!-- Corpo/pescoço diagonal entrando da esquerda-baixo -->
+    <path d="M84 294 C104 226 144 150 212 146 C244 144 268 156 282 174 L256 212 C240 226 226 244 218 272 C176 276 130 288 84 294 Z" fill="#f7f4ec"/>
+    <!-- Recorte da sobrancelha -->
+    <path d="M196 174 L256 168 L250 182 L202 186 Z" fill="#1b2334"/>
+    <!-- Bico adunco dourado -->
+    <path d="M254 168 C290 164 316 184 316 216 C300 208 282 206 260 214 C254 198 252 182 254 168 Z" fill="#edb340"/>
+    <!-- Olho -->
+    <circle cx="226" cy="192" r="11" fill="#15171d"/>
+  </g>
+</svg>

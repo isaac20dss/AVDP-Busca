@@ -13,7 +13,7 @@ mkdirSync(outDir, { recursive: true })
 const browser = await chromium.connectOverCDP('http://127.0.0.1:9222')
 const pages = () => browser.contexts().flatMap((c) => c.pages())
 const find = (pred) => pages().find((p) => pred(p.url()))
-const main = find((u) => u.includes('localhost:1420') && !u.includes('projection'))
+const main = find((u) => (u.includes('localhost:1420') || u.includes('tauri.localhost')) && !u.includes('projection'))
 if (!main) {
   console.error('janela principal não encontrada:', pages().map((p) => p.url()))
   process.exit(1)

@@ -1,0 +1,101 @@
+{
+ "name": "AVDP Busca",
+ "title": "b de busca",
+ "idea": "O b minúsculo de Busca: a barriga é a lente, e a haste termina no bico em gancho da águia.",
+ "grid": 48,
+ "mark": [
+  {
+   "shape": "rect",
+   "x": 7,
+   "y": 9,
+   "w": 6,
+   "h": 33
+  },
+  {
+   "shape": "ring",
+   "cx": 23,
+   "cy": 31,
+   "r": 11,
+   "width": 6
+  },
+  {
+   "shape": "polygon",
+   "points": [
+    [
+     7,
+     3
+    ],
+    [
+     20,
+     3
+    ],
+    [
+     27,
+     6.5
+    ],
+    [
+     30,
+     12
+    ],
+    [
+     29.5,
+     17
+    ],
+    [
+     25,
+     12.5
+    ],
+    [
+     19,
+     10.5
+    ],
+    [
+     13,
+     10.5
+    ],
+    [
+     7,
+     10.5
+    ]
+   ]
+  },
+  {
+   "shape": "polygon",
+   "points": [
+    [
+     31,
+     38
+    ],
+    [
+     35,
+     34
+    ],
+    [
+     45,
+     44
+    ],
+    [
+     41,
+     48
+    ]
+   ]
+  }
+ ],
+ "wordmark": {
+  "text": "AVDP Busca",
+  "font": "Bricolage Grotesque",
+  "weight": 700,
+  "tracking": -20
+ },
+ "lockup": {
+  "mark_scale": 1.8,
+  "gap": 0.7
+ },
+ "palette": {
+  "ink": "#0f2a4a",
+  "paper": "#f2f5f9",
+  "accent": "#e8892c",
+  "neutral": "#7c8ba0",
+  "tint": "#dde5ef"
+ }
+}

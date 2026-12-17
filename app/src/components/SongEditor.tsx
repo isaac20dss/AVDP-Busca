@@ -6,6 +6,7 @@ import { lyricParagraphs, songItem, songSlides } from '../lib/slides'
 import { useApp } from '../store'
 import type { Song } from '../types'
 import { Modal } from './Modal'
+import { confirm } from './Confirm'
 import { Icon } from './icons'
 import { useShallow } from 'zustand/react/shallow'
 
@@ -17,6 +18,11 @@ export function SongEditor({ initial }: { initial: Song }) {
   const slides = useMemo(() => songSlides(song, settings.slide), [song, settings.slide])
   const set = (p: Partial<Song>) => setSong((s) => ({ ...s, ...p }))
   const close = () => setModal(null)
+  // Esc, clique fora ou × com algo digitado: pergunta antes de jogar fora
+  const dirty = JSON.stringify(song) !== JSON.stringify(initial)
+  const tryClose = async () => {
+    if (!dirty || (await confirm('Descartar as alterações desta música?'))) close()
+  }
 
   const save = async () => {
     if (!song.lyrics.trim()) return toast('A letra está vazia.', 'error')
@@ -40,7 +46,7 @@ export function SongEditor({ initial }: { initial: Song }) {
   return (
     <Modal
       title={song.id ? 'Editar música' : 'Nova música'}
-      onClose={close}
+      onClose={tryClose}
       wide
       footer={
         <>
@@ -100,6 +106,7 @@ export function SongEditor({ initial }: { initial: Song }) {
         </div>
         <div className="editor-preview">
           <div className="grid-title">{slides.length} slides</div>
+          {!slides.length && <p className="editor-empty">Os slides aparecem aqui conforme você escreve.</p>}
           <div className="slide-grid small">
             {slides.map((s, i) => (
               <div key={i} className={`slide-card${s.title ? ' title' : ''}`}>

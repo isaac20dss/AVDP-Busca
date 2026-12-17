@@ -24,3 +24,11 @@ Thumbs.db
 
 # instaladores copiados dos target* (limpeza 2026-10-29)
 app/instaladores/
+
+# Rodada 1.7: copias de banco, perfis do WebView e prints de teste (1,2 GB; ficam so no PC)
+docs/rodada-1.7/caqui/
+docs/rodada-1.7/caqui-reteste/
+docs/rodada-1.7/issac/
+docs/rodada-1.7/fotos/
+.impeccable/hook.cache.json
+app/.impeccable/hook.cache.json

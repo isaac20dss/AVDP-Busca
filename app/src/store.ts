@@ -45,6 +45,9 @@ export interface Settings {
   msgFooter: string
   /** Ao abrir o programa, sincroniza as mensagens com Busca CBB e Tabernáculo da Fé (as editadas não mudam). */
   autoSync: boolean
+  /** Trechos já escolhidos (a dica de como escolher some no 3º; × põe 3). */
+  tipTrechoMsg: number
+  tipTrechoBible: number
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -70,6 +73,8 @@ const DEFAULT_SETTINGS: Settings = {
   msgView: 'paragrafos',
   msgFooter: DEFAULT_MSG_FOOTER,
   autoSync: false,
+  tipTrechoMsg: 0,
+  tipTrechoBible: 0,
 }
 
 export type Modal =
@@ -85,6 +90,8 @@ interface Toast {
   id: number
   text: string
   kind: 'info' | 'ok' | 'error'
+  /** Botão no aviso (ex.: Desfazer, Retomar). */
+  action?: { label: string; run: () => void }
 }
 
 interface Store {
@@ -119,6 +126,13 @@ interface Store {
   liveSeq: number
   /** O item ao vivo está sendo projetado pelo Holyrics (Bíblia licenciada). */
   liveViaHolyrics: boolean
+  /**
+   * Fim (ou começo) do trecho no ar: o 1º toque em → (←) só avisa "Fim do trecho · → de novo continua"; o 2º segue.
+   * Projetar qualquer slide desarma.
+   */
+  edgeArmed: { key: string; delta: number } | null
+  /** Arma o aviso de fim do trecho; true = já estava armado (o toque segue para fora do trecho). */
+  armEdge: (item: Item, delta: number) => boolean
   project: (item: Item, index: number) => void
   step: (delta: number) => void
   setBlank: (b: Blank) => void
@@ -147,7 +161,8 @@ interface Store {
   modal: Modal
   setModal: (m: Modal) => void
   toasts: Toast[]
-  toast: (text: string, kind?: Toast['kind'], ms?: number) => void
+  toast: (text: string, kind?: Toast['kind'], ms?: number, action?: Toast['action']) => void
+  dismissToast: (id: number) => void
   fail: (e: unknown) => void
   /** Pedido de foco/recarga entre painéis (ex.: abrir mensagem pela busca global). */
   focusRequest: { kind: string; payload: unknown; at: number } | null
@@ -155,6 +170,16 @@ interface Store {
 }
 
 let toastId = 1
+
+/**
+ * Esc que acabou de fechar uma janela ou pergunta não pode atravessar para o telão: um segundo Esc logo em seguida
+ * (o operador aperta duas vezes) não encerra a projeção. Modal.tsx e Confirm.tsx marcam; o atalho "exit" confere.
+ */
+let escGuardUntil = 0
+export const guardEsc = () => {
+  escGuardUntil = Date.now() + 400
+}
+export const escGuarded = () => Date.now() < escGuardUntil
 
 /** Quem quer saber de cada projeção (ex.: histórico de versículos). */
 const projectListeners: ((item: Item, index: number) => void)[] = []
@@ -183,6 +208,17 @@ export const KIND_TAB: Record<ItemKind, Tab> = { song: 'letras', verse: 'biblia'
 
 /** Abas da janela aberta pelo Holyrics (como a janela Bíblia dele). */
 export const HOLYRICS_TABS: Tab[] = ['mensagens', 'biblia', 'textos']
+
+/**
+ * Modo Holyrics: foto (ShowImage), fechar (Esc) e versículo vão ao Holyrics um de cada vez, na ordem em que o operador
+ * pediu. Sem isso, um Esc no meio da foto chegava antes dela e o slide voltava ao Holyrics depois do Esc.
+ */
+let holyricsChain: Promise<unknown> = Promise.resolve()
+export function holyricsSerial<T>(fn: () => Promise<T>): Promise<T> {
+  const run = holyricsChain.then(fn, fn)
+  holyricsChain = run.catch(() => {})
+  return run
+}
 
 export const useApp = create<Store>((set, get) => ({
   tab: 'letras',
@@ -258,6 +294,13 @@ export const useApp = create<Store>((set, get) => ({
   blank: 'none',
   liveSeq: 0,
   liveViaHolyrics: false,
+  edgeArmed: null,
+  armEdge: (item, delta) => {
+    const a = get().edgeArmed
+    if (a && a.key === item.key && a.delta === delta) return true
+    set({ edgeArmed: { key: item.key, delta } })
+    return false
+  },
   project: (item, index) => {
     const i = Math.max(0, Math.min(index, item.slides.length - 1))
     const s = get().settings
@@ -271,7 +314,7 @@ export const useApp = create<Store>((set, get) => ({
     const sameItem = st.item?.key === item.key
     const following = !st.live || st.live.key !== item.key || st.cursor === st.liveIndex
     // projetar um slide tira a tela preta / papel de parede / slide vazio
-    set({ live: item, liveIndex: i, blank: 'none', liveSeq: st.liveSeq + 1, liveViaHolyrics: viaHolyrics, cursor: sameItem && following ? i : st.cursor })
+    set({ live: item, liveIndex: i, blank: 'none', liveSeq: st.liveSeq + 1, liveViaHolyrics: viaHolyrics, cursor: sameItem && following ? i : st.cursor, edgeArmed: null })
     if (item.kind === 'song' && typeof item.ref.id === 'number' && inTauri()) {
       const today = new Date().toDateString()
       if (playedOn.get(item.ref.id) !== today) {
@@ -283,7 +326,13 @@ export const useApp = create<Store>((set, get) => ({
     if (viaHolyrics) {
       const sl = item.slides[i]
       const refs = sl?.refs ?? (sl?.ref ? [sl.ref] : [])
-      if (refs.length && inTauri()) api.holyricsShowVerse(refs.map((r) => holyricsId(r.book, r.chapter, r.verse)), s.holyricsVersion || undefined).catch(get().fail)
+      if (refs.length && inTauri())
+        holyricsSerial(() =>
+          api
+            .holyricsShowVerse(refs.map((r) => holyricsId(r.book, r.chapter, r.verse)), s.holyricsVersion || undefined)
+            // a foto que estava no ar saiu do telão: sai do disco também
+            .then(() => (get().holyricsMode ? api.holyricsClearShots(get().settings.holyricsImageDir) : 0)),
+        ).catch(get().fail)
       get().sendStage()
       return
     }
@@ -319,10 +368,21 @@ export const useApp = create<Store>((set, get) => ({
   },
   endPresentation: () => {
     const via = get().liveViaHolyrics || get().holyricsMode
+    const was = get().live
+    const wasIndex = get().liveIndex
     set({ live: null, liveIndex: 0, blank: 'none', liveViaHolyrics: false })
-    if (via && inTauri()) api.holyricsCall('CloseCurrentPresentation', {}).catch(get().fail)
+    // Esc é na hora (como no Holyrics); se foi sem querer, o aviso traz o slide de volta
+    if (was) get().toast('Projeção encerrada', 'info', 6000, { label: 'Retomar', run: () => get().project(was, wasIndex) })
+    if (via && inTauri())
+      holyricsSerial(() =>
+        api
+          .holyricsCall('CloseCurrentPresentation', {})
+          // a foto saiu do telão: sai do disco também (nada fica guardado na aba Imagens do Holyrics); se outro slide
+          // entrou no ar enquanto o Holyrics fechava, a foto dele fica (ela mesma apaga as anteriores)
+          .then(() => (get().holyricsMode && !get().live ? api.holyricsClearShots(get().settings.holyricsImageDir) : 0)),
+      ).catch(get().fail)
     get().sendLive()
-    // Esc para de projetar: depois do esmaecimento a janela de projeção fecha (abre de novo ao projetar);
+    // Esc para de projetar: depois do esmaecimento a janela de projeção sai (fica escondida: volta na hora ao projetar);
     // no modo Holyrics ela fica (escondida) para a próxima foto sair logo
     if (inTauri() && get().projectionOpen && !get().holyricsMode) {
       const seq = get().liveSeq
@@ -393,7 +453,11 @@ export const useApp = create<Store>((set, get) => ({
     changePlaylist([...get().playlist, entry])
     get().toast(`Adicionado à lista: ${entry.label}`, 'ok')
   },
-  removeFromPlaylist: (i) => changePlaylist(get().playlist.filter((_, k) => k !== i)),
+  removeFromPlaylist: (i) => {
+    const gone = get().playlist[i]
+    changePlaylist(get().playlist.filter((_, k) => k !== i))
+    if (gone) get().toast(`Tirado da lista: ${gone.label}`, 'info', undefined, { label: 'Desfazer', run: () => get().undoPlaylist() })
+  },
   movePlaylist: (from, to) => {
     const p = [...get().playlist]
     const [x] = p.splice(from, 1)
@@ -416,11 +480,18 @@ export const useApp = create<Store>((set, get) => ({
   modal: null,
   setModal: (modal) => set({ modal }),
   toasts: [],
-  toast: (text, kind = 'info', ms) => {
+  toast: (text, kind = 'info', ms, action) => {
     const id = toastId++
-    set({ toasts: [...get().toasts, { id, text, kind }] })
-    setTimeout(() => set({ toasts: get().toasts.filter((t) => t.id !== id) }), ms ?? (kind === 'error' ? 7000 : 3200))
+    const toasts = [...get().toasts, { id, text, kind, action }]
+    while (toasts.length > 2) {
+      const i = toasts.findIndex((t) => !t.action && t.kind !== 'error' && t.id !== id)
+      if (i < 0) break
+      toasts.splice(i, 1)
+    }
+    set({ toasts })
+    setTimeout(() => get().dismissToast(id), ms ?? (action ? 6000 : kind === 'error' ? 7000 : 3200))
   },
+  dismissToast: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
   fail: (e) => get().toast(errText(e), 'error'),
   focusRequest: null,
   request: (kind, payload) => set({ focusRequest: { kind, payload, at: Date.now() } }),

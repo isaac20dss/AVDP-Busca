@@ -7,7 +7,8 @@ import { defaultOpts, emptySong, type QueryOpts, type SongResults } from '../typ
 import { Marked } from './Marked'
 import { ModeSwitch, OptionChecks, SYNTAX_HELP } from './SearchOptions'
 import { Icon } from './icons'
-import { useShallow } from 'zustand/react/shallow'
+import { useShallow } from 'zustand/react/shallow'
+import { confirm } from './Confirm'
 
 export function SongsPanel() {
   const { openItem, item, setModal, settings, fail, focusRequest, project, addToPlaylist } = useApp(useShallow((s) => ({ openItem: s.openItem, item: s.item, setModal: s.setModal, settings: s.settings, fail: s.fail, focusRequest: s.focusRequest, project: s.project, addToPlaylist: s.addToPlaylist })))
@@ -40,9 +41,14 @@ export function SongsPanel() {
   }, [run, query])
 
   // recarrega quando o editor/importação salvam
+  // cada pedido uma vez só: o efeito roda de novo a cada letra digitada (run muda com a busca) e, sem isso, o Ctrl+F
+  // selecionava o campo de novo e a letra seguinte apagava a anterior
+  const seen = useRef(0)
   useEffect(() => {
-    if (focusRequest?.kind === 'songs-changed') run()
-    if (focusRequest?.kind === 'focus-search' && focusRequest.payload === 'letras') inputRef.current?.select()
+    if (!focusRequest || focusRequest.at <= seen.current) return
+    seen.current = focusRequest.at
+    if (focusRequest.kind === 'songs-changed') run()
+    if (focusRequest.kind === 'focus-search' && focusRequest.payload === 'letras') inputRef.current?.select()
   }, [focusRequest, run])
 
   useEffect(() => {

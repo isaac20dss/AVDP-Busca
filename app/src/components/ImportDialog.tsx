@@ -1,5 +1,5 @@
 // Importar letras/textos de arquivos (PDF, Word, PowerPoint, ODT, HTML, TXT, XML, JSON) ou texto colado.
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { api, errText } from '../api'
 import { ACCEPTED, importFile, importPasted, tidy, type ImportedDoc } from '../lib/importers'
 import { useApp } from '../store'
@@ -50,8 +50,11 @@ export function ImportDialog({ target: initialTarget }: { target: 'song' | 'text
     setPaste('')
   }
 
+  // texto colado e ainda não adicionado entra junto no Importar
+  const pasted = useMemo(() => (paste.trim() ? importPasted(paste) : []), [paste])
+
   const doImport = async () => {
-    const chosen = rows.filter((r) => r.include && r.text.trim())
+    const chosen = [...rows.filter((r) => r.include), ...pasted].filter((r) => r.text.trim())
     if (!chosen.length) return
     setBusy('Gravando…')
     try {
@@ -76,7 +79,7 @@ export function ImportDialog({ target: initialTarget }: { target: 'song' | 'text
   }
 
   const cur = rows[preview]
-  const count = rows.filter((r) => r.include).length
+  const count = rows.filter((r) => r.include).length + pasted.length
 
   return (
     <Modal
@@ -85,7 +88,7 @@ export function ImportDialog({ target: initialTarget }: { target: 'song' | 'text
       wide
       footer={
         <>
-          <span className="hint">{busy || `${count} de ${rows.length} selecionado(s)`}</span>
+          <span className="hint">{busy || `${count} de ${rows.length + pasted.length} selecionado(s)`}</span>
           <button onClick={close}>Cancelar</button>
           <button className="primary" onClick={doImport} disabled={!count || !!busy}>
             <Icon name="upload" /> Importar {count ? `(${count})` : ''}
@@ -125,7 +128,9 @@ export function ImportDialog({ target: initialTarget }: { target: 'song' | 'text
             <input ref={fileRef} type="file" multiple accept={ACCEPTED} hidden onChange={(e) => e.target.files && addFiles(e.target.files)} />
           </div>
           <label className="paste">
-            Ou cole o texto (várias letras: separe com uma linha <code>---</code>)
+            <span>
+              Ou cole o texto (várias letras: separe com uma linha <code>---</code>)
+            </span>
             <textarea value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={'Título\nArtista\n\nPrimeira estrofe…'} />
           </label>
           <button onClick={addPasted} disabled={!paste.trim()}>

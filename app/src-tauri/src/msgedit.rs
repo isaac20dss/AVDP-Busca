@@ -14,7 +14,7 @@ fn begin(tx: &Transaction, vid: i64) -> Result<()> {
         None => Err(AppError::msg("tradução não encontrada")),
         Some(0) => {
             tx.execute("DELETE FROM msg_backup WHERE variant_id=?1", [vid])?;
-            tx.execute("INSERT INTO msg_backup(variant_id, num, seq, text) SELECT variant_id, num, seq, text FROM msg_paragraphs WHERE variant_id=?1", [vid])?;
+            tx.execute("INSERT INTO msg_backup(variant_id, num, seq, text, page) SELECT variant_id, num, seq, text, page FROM msg_paragraphs WHERE variant_id=?1", [vid])?;
             tx.execute("UPDATE msg_variants SET edited=1 WHERE id=?1", [vid])?;
             Ok(())
         }
@@ -76,7 +76,7 @@ pub fn undo(conn: &mut Connection, vid: i64) -> Result<bool> {
         return Ok(false);
     }
     tx.execute("DELETE FROM msg_paragraphs WHERE variant_id=?1", [vid])?;
-    tx.execute("INSERT INTO msg_paragraphs(variant_id, num, seq, text) SELECT variant_id, num, seq, text FROM msg_backup WHERE variant_id=?1 ORDER BY seq", [vid])?;
+    tx.execute("INSERT INTO msg_paragraphs(variant_id, num, seq, text, page) SELECT variant_id, num, seq, text, page FROM msg_backup WHERE variant_id=?1 ORDER BY seq", [vid])?;
     tx.execute("DELETE FROM msg_backup WHERE variant_id=?1", [vid])?;
     tx.execute("UPDATE msg_variants SET edited=0 WHERE id=?1", [vid])?;
     recount(&tx, vid)?;

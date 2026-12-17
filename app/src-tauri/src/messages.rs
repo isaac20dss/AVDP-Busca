@@ -1389,11 +1389,17 @@ pub struct Paragraph {
     pub num: i64,
     pub seq: i64,
     pub text: String,
+    /// Página do livro (Eras); 0 = sem página.
+    pub page: i64,
 }
 
 pub fn paragraphs(conn: &Connection, variant_id: i64) -> Result<Vec<Paragraph>> {
-    let mut st = conn.prepare_cached("SELECT id, num, seq, text FROM msg_paragraphs WHERE variant_id=?1 ORDER BY seq")?;
-    let rows = st.query_map([variant_id], |r| Ok(Paragraph { id: r.get(0)?, num: r.get(1)?, seq: r.get(2)?, text: r.get(3)? }))?;
+    // banco do plugin gerado antes da 1.7 não tem a coluna `page`: lê sem ela (página 0)
+    let mut st = match conn.prepare_cached("SELECT id, num, seq, text, page FROM msg_paragraphs WHERE variant_id=?1 ORDER BY seq") {
+        Ok(st) => st,
+        Err(_) => conn.prepare_cached("SELECT id, num, seq, text, 0 FROM msg_paragraphs WHERE variant_id=?1 ORDER BY seq")?,
+    };
+    let rows = st.query_map([variant_id], |r| Ok(Paragraph { id: r.get(0)?, num: r.get(1)?, seq: r.get(2)?, text: r.get(3)?, page: r.get(4)? }))?;
     Ok(rows.collect::<std::result::Result<_, _>>()?)
 }
 
@@ -1624,6 +1630,8 @@ pub struct MsgStats {
     pub translations: Vec<(String, i64)>,
     /// Cópias antigas escondidas (mesmo texto do Tabernáculo da Fé).
     pub superseded: i64,
+    /// Capítulos das Eras importados antes da 1.7 (sem página): basta reimportar o zip.
+    pub book_no_page: i64,
     pub year_min: Option<i64>,
     pub year_max: Option<i64>,
 }
@@ -1644,6 +1652,10 @@ pub fn stats(conn: &Connection) -> Result<MsgStats> {
         by_source: pairs("SELECT source, count(*) FROM msg_variants WHERE para_count > 0 AND superseded_by IS NULL GROUP BY source")?,
         translations: pairs("SELECT translation, count(*) FROM msg_variants WHERE para_count > 0 AND superseded_by IS NULL AND translation <> '' GROUP BY translation ORDER BY 2 DESC")?,
         superseded: one("SELECT count(*) FROM msg_variants WHERE superseded_by IS NOT NULL")?,
+        book_no_page: one(
+            "SELECT count(*) FROM msg_variants v WHERE v.source='livro' AND v.para_count > 0
+             AND NOT EXISTS (SELECT 1 FROM msg_paragraphs p WHERE p.variant_id = v.id AND p.page > 0)",
+        )?,
         year_min: conn.query_row("SELECT min(year) FROM msg_groups WHERE year > 1900", [], |r| r.get(0))?,
         year_max: conn.query_row("SELECT max(year) FROM msg_groups", [], |r| r.get(0))?,
     })

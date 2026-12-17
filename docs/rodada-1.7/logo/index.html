@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AVDP Busca — 5 Direções de Logo (Lupa + Águia)</title>
+  <style>
+    :root {
+      --bg: #16181d;
+      --panel: #1f222a;
+      --panel-alt: #262a34;
+      --border: #323744;
+      --text: #eceef3;
+      --muted: #9aa2b2;
+      --accent: #3b7be0;
+      --gold: #edb340;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.5 'Inter', 'Segoe UI', -apple-system, system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      padding: 28px 24px 48px;
+    }
+    .wrap {
+      max-width: 1520px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    h1 {
+      margin: 0 0 4px;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .sub {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font: 600 12.5px/1 inherit;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn:hover { background: var(--panel-alt); }
+    .btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* Grade lado a lado das 5 direções */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(240px, 1fr));
+      gap: 16px;
+      align-items: stretch;
+    }
+    @media (max-width: 1340px) {
+      .grid { grid-template-columns: repeat(3, minmax(240px, 1fr)); }
+    }
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: repeat(2, minmax(240px, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card-head {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .num {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--gold);
+      background: rgba(237, 179, 64, 0.12);
+      border: 1px solid rgba(237, 179, 64, 0.28);
+      padding: 2px 7px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+    }
+    .card h2 {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .why {
+      margin: 0;
+      color: #cfd5e2;
+      font-size: 13px;
+      line-height: 1.45;
+      min-height: 56px;
+    }
+
+    /* Palco grande (escuro / claro) */
+    .stage-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    body.mode-dark .stage-pair { grid-template-columns: 1fr; }
+    body.mode-dark .tile-light { display: none; }
+    body.mode-light .stage-pair { grid-template-columns: 1fr; }
+    body.mode-light .tile-dark { display: none; }
+
+    .tile {
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid transparent;
+    }
+    .tile-dark {
+      background: #0e1015;
+      border-color: #262b36;
+    }
+    .tile-light {
+      background: #eef1f6;
+      border-color: #d5dce8;
+      color: #1c2230;
+    }
+    .tile img.hero {
+      width: 100%;
+      max-width: 168px;
+      aspect-ratio: 1 / 1;
+      display: block;
+      border-radius: 22%;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+    }
+    .tile-light img.hero {
+      box-shadow: 0 6px 16px rgba(16, 24, 40, 0.12);
+    }
+    .tile-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      opacity: 0.7;
+    }
+
+    /* Faixa de prévia real 64 / 32 / 16 px */
+    .sizes {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .size-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+    }
+    .size-row.dark {
+      background: #0e1015;
+      border: 1px solid #262b36;
+      color: #9aa2b2;
+    }
+    .size-row.light {
+      background: #eef1f6;
+      border: 1px solid #d5dce8;
+      color: #4d576a;
+    }
+    .size-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 10.5px;
+      font-variant-numeric: tabular-nums;
+    }
+    .size-item img { display: block; }
+
+    /* Arquivos */
+    .files {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .files a {
+      font-size: 11.5px;
+      color: #9dc0ff;
+      text-decoration: none;
+      background: rgba(59, 123, 224, 0.12);
+      border: 1px solid rgba(59, 123, 224, 0.28);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .files a:hover {
+      background: rgba(59, 123, 224, 0.24);
+      color: #fff;
+    }
+
+    /* Simulação de barra de janela 16 px + referência atual */
+    .bottom-grid {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 900px) {
+      .bottom-grid { grid-template-columns: 1fr; }
+    }
+    .sim-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+    .sim-box h3 {
+      margin: 0 0 12px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .titlebars {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .tbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+    .tbar.dark {
+      background: #1d1e21;
+      border: 1px solid #32353d;
+      color: #e7e7e9;
+    }
+    .tbar.light {
+      background: #f3f5f9;
+      border: 1px solid #d4dae6;
+      color: #1c2230;
+    }
+    .tbar img { width: 16px; height: 16px; display: block; }
+    .tbar span.tag {
+      margin-left: auto;
+      font-size: 11px;
+      opacity: 0.65;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>AVDP Busca — 5 Direções de Logo (Lupa + Águia)</h1>
+        <p class="sub">Rodada 1.7 · Entrega vetorial em SVG limpo + PNG 1024 px e prévias reais em 64, 32 e 16 px (claro e escuro).</p>
+      </div>
+      <div class="controls" role="group" aria-label="Modo de visualização">
+        <button class="btn active" data-mode="both" onclick="setMode('both', this)">Escuro + Claro</button>
+        <button class="btn" data-mode="dark" onclick="setMode('dark', this)">Só Escuro</button>
+        <button class="btn" data-mode="light" onclick="setMode('light', this)">Só Claro</button>
+      </div>
+    </header>
+
+    <section class="grid">
+      <!-- 1 -->
+      <article class="card">
+        <div class="card-head">
+          <span class="num">01</span>
+          <h2>Águia na Lente</h2>
+        </div>
+        <p class="why">Evolui a logo atual mantendo a familiaridade, trocando detalhes miúdos por geometria limpa que resiste a 16 px.</p>
+        <div class="stage-pair">
+          <div class="tile tile-dark">
+            <img class="hero" src="logo-1-lente-aguia-escuro.svg" alt="01 Águia na Lente (escuro)" />
+            <span class="tile-label">Escuro</span>
+          </div>
+          <div class="tile tile-light">
+            <img class="hero" src="logo-1-lente-aguia-claro.svg" alt="01 Águia na Lente (claro)" />
+            <span class="tile-label">Claro</span>
+          </div>
+        </div>
+        <div class="sizes">
+          <div class="size-row dark">
+            <div class="size-item"><img src="png/logo-1-lente-aguia-escuro-64.png" width="64" height="64" alt="" />64 px</div>
+            <div class="size-item"><img src="png/logo-1-lente-aguia-escuro-32.png" width="32" height="32" alt="" />32 px</div>
+            <div class="size-item"><img src="logo-1-lente-aguia-escuro.svg" width="16" height="16" alt="" />16 px</div>
+          </div>
+          <div class="size-row light">
+            <div class="size-item"><img src="png/logo-1-lente-aguia-claro-64.png" width="64" height="64" alt="" />64 px</div>
+            <div class="size-item"><img src="png/logo-1-lente-aguia-claro-32.png" width="32" height="32" alt="" />32 px</div>
+            <div class="size-item"><img src="logo-1-lente-aguia-claro.svg" width="16" height="16" alt="" />16 px</div>
+          </div>
+        </div>
+        <div class="files">
+          <a href="logo-1-lente-aguia.svg" target="_blank">SVG</a>
+          <a href="logo-1-lente-aguia-claro.svg" target="_blank">SVG Claro</a>
+          <a href="png/logo-1-lente-aguia-1024.png" target="_blank">PNG 1024</a>
+        </div>
+      </article>
+
+      <!-- 2 -->
+      <article class="card">
+        <div class="card-head">
+          <span class="num">02</span>
+          <h2>Olho de Águia</h2>
+        </div>
+        <p class="why">Funde a lente de busca com o olho penetrante da águia e puxa o azul de acento do próprio AVDP.</p>
+        <div class="stage-pair">
+          <div class="tile tile-dark">
+            <img class="hero" src="logo-2-olho-lupa-escuro.svg" alt="02 Olho de Águia (escuro)" />
+            <span class="tile-label">Escuro</span>
+          </div>
+          <div class="tile tile-light">
+            <img class="hero" src="logo-2-olho-lupa-claro.svg" alt="02 Olho de Águia (claro)" />
+            <span class="tile-label">Claro</span>
+          </div>
+        </div>
+        <div class="sizes">
+          <div class="size-row dark">
+            <div class="size-item"><img src="png/logo-2-olho-lupa-escuro-64.png" width="64" height="64" alt="" />64 px</div>
+            <div class="size-item"><img src="png/logo-2-olho-lupa-escuro-32.png" width="32" height="32" alt="" />32 px</div>
+            <div class="size-item"><img src="logo-2-olho-lupa-escuro.svg" width="16" height="16" alt="" />16 px</div>
+          </div>
+          <div class="size-row light">
+            <div class="size-item"><img src="png/logo-2-olho-lupa-claro-64.png" width="64" height="64" alt="" />64 px</div>
+            <div class="size-item"><img src="png/logo-2-olho-lupa-claro-32.png" width="32" height="32" alt="" />32 px</div>
+            <div class="size-item"><img src="logo-2-olho-lupa-claro.svg" width="16" height="16" alt="" />16 px</div>
+          </div>
+        </div>
+        <div class="files">
+          <a href="logo-2-olho-lupa.svg" target="_blank">SVG</a>
+          <a href="logo-2-olho-lupa-claro.svg" target="_blank">SVG Claro</a>
+          <a href="png/logo-2-olho-lupa-1024.png" target="_blank">PNG 1024</a>
+        </div>
+      </article>
+
+      <!-- 3 -->
+      <article class="card">
+        <div class="card-head">
+          <span class="num">03</span>
+          <h2>Asa no Cabo</h2>
+        </div>
+        <p class="why">Transforma o cabo da lupa em três penas primárias de asa, criando silhueta dinâmica e única na barra de tarefas.</p>
+        <div class="stage-pair">
+          <div class="tile tile-dark">
+            <img class="hero" src="logo-3-asa-cabo-escuro.svg" alt="03 Asa no Cabo (escuro)" />
+            <span class="tile-label">Escuro</span>
+          </div>
+          <div class="tile tile-light">
+            <img class="hero" src="logo-3-asa-cabo-claro.svg" alt="03 Asa no Cabo (claro)" />
+            <span class="tile-label">Claro</span>
+          </div>
+        </div>
+        <div class="sizes">
+          <div class="size-row dark">
+            <div class="size-item"><img src="png/logo-3-asa-cabo-escuro-64.png" width="64" height="64" alt="" />64 px</div>
+            <div class="size-item"><img src="png/logo-3-asa-cabo-escuro-32.png" width="32" height="32" alt="" />32 px</div>
+            <div class="size-item"><img src="logo-3-asa-cabo-escuro.svg" width="16" height="16" alt="" />16 px</div>
+          </div>
+          <div class="size-row light">
+            <div class="size-item"><img src="png/logo-3-asa-cabo-claro-64.png" width="64" height="64" alt="" />64 px</div>
+            <div class="size-item"><img src="png/logo-3-asa-cabo-claro-32.png" width="32" height="32" alt="" />32 px</div>
+            <div class="size-item"><img src="logo-3-asa-cabo-claro.svg" width="16" height="16" alt="" />16 px</div>
+          </div>
+        </div>
+        <div class="files">
+          <a href="logo-3-asa-cabo.svg" target="_blank">SVG</a>
+          <a href="logo-3-asa-cabo-claro.svg" target="_blank">SVG Claro</a>
+          <a href="png/logo-3-asa-cabo-1024.png" target="_blank">PNG 1024</a>
+        </div>
+      </article>
+
+      <!-- 4 -->
+      <article class="card">
+        <div class="card-head">
+          <span class="num">04</span>
+          <h2>Monoline Técnico</h2>
+        </div>
+        <p class="why">Traço geométrico uniforme e minimalista — máxima nitidez em 16 px, menus, modo monocromático e marca d'água.</p>
+        <div class="stage-pair">
+          <div class="tile tile-dark">
+            <img class="hero" src="logo-4-monoline-escuro.svg" alt="04 Monoline Técnico (escuro)" />
+            <span class="tile-label">Escuro</span>
+          </div>
+          <div class="tile tile-light">
+            <img class="hero" src="logo-4-monoline-claro.svg" alt="04 Monoline Técnico (claro)" />
+            <span class="tile-label">Claro</span>
+          </div>
+        </div>
+        <div class="sizes">
+          <div class="size-row dark">
+            <div class="size-item"><img src="png/logo-4-monoline-escuro-64.png" width="64" height="64" alt="" />64 px</div>
+            <div class="size-item"><img src="png/logo-4-monoline-escuro-32.png" width="32" height="32" alt="" />32 px</div>
+            <div class="size-item"><img src="logo-4-monoline-escuro.svg" width="16" height="16" alt="" />16 px</div>
+          </div>
+          <div class="size-row light">
+            <div class="size-item"><img src="png/logo-4-monoline-claro-64.png" width="64" height="64" alt="" />64 px</div>
+            <div class="size-item"><img src="png/logo-4-monoline-claro-32.png" width="32" height="32" alt="" />32 px</div>
+            <div class="size-item"><img src="logo-4-monoline-claro.svg" width="16" height="16" alt="" />16 px</div>
+          </div>
+        </div>
+        <div class="files">
+          <a href="logo-4-monoline.svg" target="_blank">SVG</a>
+          <a href="logo-4-monoline-claro.svg" target="_blank">SVG Claro</a>
+          <a href="png/logo-4-monoline-1024.png" target="_blank">PNG 1024</a>
+        </div>
+      </article>
+
+      <!-- 5 -->
+      <article class="card">
+        <div class="card-head">
+          <span class="num">05</span>
+          <h2>Emblema Heráldico</h2>
+        </div>
+        <p class="why">Escudo estruturado com asas abertas coroando a lupa central — presença solene para tela de abertura e instalador.</p>
+        <div class="stage-pair">
+          <div class="tile tile-dark">
+            <img class="hero" src="logo-5-emblema-escuro.svg" alt="05 Emblema Heráldico (escuro)" />
+            <span class="tile-label">Escuro</span>
+          </div>
+          <div class="tile tile-light">
+            <img class="hero" src="logo-5-emblema-claro.svg" alt="05 Emblema Heráldico (claro)" />
+            <span class="tile-label">Claro</span>
+          </div>
+        </div>
+        <div class="sizes">
+          <div class="size-row dark">
+            <div class="size-item"><img src="png/logo-5-emblema-escuro-64.png" width="64" height="64" alt="" />64 px</div>
+            <div class="size-item"><img src="png/logo-5-emblema-escuro-32.png" width="32" height="32" alt="" />32 px</div>
+            <div class="size-item"><img src="logo-5-emblema-escuro.svg" width="16" height="16" alt="" />16 px</div>
+          </div>
+          <div class="size-row light">
+            <div class="size-item"><img src="png/logo-5-emblema-claro-64.png" width="64" height="64" alt="" />64 px</div>
+            <div class="size-item"><img src="png/logo-5-emblema-claro-32.png" width="32" height="32" alt="" />32 px</div>
+            <div class="size-item"><img src="logo-5-emblema-claro.svg" width="16" height="16" alt="" />16 px</div>
+          </div>
+        </div>
+        <div class="files">
+          <a href="logo-5-emblema.svg" target="_blank">SVG</a>
+          <a href="logo-5-emblema-claro.svg" target="_blank">SVG Claro</a>
+          <a href="png/logo-5-emblema-1024.png" target="_blank">PNG 1024</a>
+        </div>
+      </article>
+    </section>
+
+    <!-- Teste real de ícone de janela 16 px -->
+    <section class="bottom-grid">
+      <div class="sim-box">
+        <h3>Teste real em barra de janela — 16 px (tema escuro)</h3>
+        <div class="titlebars">
+          <div class="tbar dark"><img src="logo-1-lente-aguia-escuro.svg" alt="" />AVDP Busca — 01 Águia na Lente<span class="tag">16 px</span></div>
+          <div class="tbar dark"><img src="logo-2-olho-lupa-escuro.svg" alt="" />AVDP Busca — 02 Olho de Águia<span class="tag">16 px</span></div>
+          <div class="tbar dark"><img src="logo-3-asa-cabo-escuro.svg" alt="" />AVDP Busca — 03 Asa no Cabo<span class="tag">16 px</span></div>
+          <div class="tbar dark"><img src="logo-4-monoline-escuro.svg" alt="" />AVDP Busca — 04 Monoline Técnico<span class="tag">16 px</span></div>
+          <div class="tbar dark"><img src="logo-5-emblema-escuro.svg" alt="" />AVDP Busca — 05 Emblema Heráldico<span class="tag">16 px</span></div>
+        </div>
+      </div>
+      <div class="sim-box">
+        <h3>Teste real em barra de janela — 16 px (tema claro)</h3>
+        <div class="titlebars">
+          <div class="tbar light"><img src="logo-1-lente-aguia-claro.svg" alt="" />AVDP Busca — 01 Águia na Lente<span class="tag">16 px</span></div>
+          <div class="tbar light"><img src="logo-2-olho-lupa-claro.svg" alt="" />AVDP Busca — 02 Olho de Águia<span class="tag">16 px</span></div>
+          <div class="tbar light"><img src="logo-3-asa-cabo-claro.svg" alt="" />AVDP Busca — 03 Asa no Cabo<span class="tag">16 px</span></div>
+          <div class="tbar light"><img src="logo-4-monoline-claro.svg" alt="" />AVDP Busca — 04 Monoline Técnico<span class="tag">16 px</span></div>
+          <div class="tbar light"><img src="logo-5-emblema-claro.svg" alt="" />AVDP Busca — 05 Emblema Heráldico<span class="tag">16 px</span></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    function setMode(mode, el) {
+      document.body.classList.remove('mode-dark', 'mode-light');
+      if (mode === 'dark') document.body.classList.add('mode-dark');
+      if (mode === 'light') document.body.classList.add('mode-light');
+      document.querySelectorAll('.controls .btn').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+    }
+  </script>
+</body>
+</html>

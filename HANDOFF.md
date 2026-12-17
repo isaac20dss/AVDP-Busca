@@ -317,6 +317,68 @@ Testes: `cd app/src-tauri && cargo test --lib` (25 testes passam; `real_local` �
 
 ---
 
+## Linha de base de desempenho
+
+- **Data e build:** 2026-12-02. Release 1.7.0 final (setup `AVDP Busca_1.7.0_x64-setup.exe` de 12:36; sem commit).
+  Rodada **completa** de entrega (o build vai ser instalado).
+- **Carga:** cópia do banco real com as Eras (`AVDP_DATA_DIR` no scratchpad). A máquina estava **sob carga de outros
+  agentes** (pytest e um navegador headless de outro projeto; CPU 62–100 %). Os números abaixo servem de referência, não
+  de prova fina: refazer com a máquina livre antes de comparar versões por poucos ms.
+- **Réguas:**
+  - geral no release: `node tools/perf-release.mjs <rótulo>` com o exe já aberto na porta 9222 (seletores atualizados
+    para a tela da 1.7.0);
+  - Eras Completo no release: `node tools/perf-eras.mjs <exe> <cópia>\br.avdp.busca` (abre e fecha o exe sozinha);
+  - projeção, só no modo de teste: `node tools/cdp.mjs tools/perf-projecao.mjs <pasta>` e `tools/perf-reabrir.mjs`;
+  - A/B: `regua-ab.mjs` da skill `otimizar-projetos`.
+- **Testes:**
+  - flows: 11 (18), 15 (5), 16 (6), 18 (4), 19 (4), 20 (20), 21 (11), 22 (13), 23 (21), 24 (26), `shots-config` (8);
+  - unitários: `erasBook` 10, `slides` 28;
+  - Rust: `src-tauri` 44 (+2 ignorados), `avdp-consulta` 39 (+1 ignorado).
+
+| Ação | 1ª rodada | 2ª rodada | Build |
+|---|---|---|---|
+| partida (recarregar até a tela pronta) | 256 ms | 328 ms | produção |
+| JS carregado na partida | 386 KB | 386 KB | produção |
+| pesquisa "deus" (IPC) | 546 ms | 937 ms | produção |
+| pesquisa "jesus cristo" (IPC) | 243 ms | 509 ms | produção |
+| pesquisa "sétimo selo" (IPC) | 89 ms | 145 ms | produção |
+| lista de mensagens (IPC) | 16 ms | 25 ms | produção |
+| abrir 63-0324N pela tela | 354 ms | 444 ms | produção |
+| seta na prévia (até 2 quadros) | 30,9 ms | 17,7 ms | produção |
+| Eras Completo: abrir (de novo) | 218 ms | — | produção |
+| Eras Completo: busca "estrela" | 113 ms | — | produção |
+| Eras Completo: digitar "estrela" | 277 ms | — | produção |
+| Eras Completo: rolar rápido p95 / acima de 50 ms | 41 ms / 0 | — | produção |
+| projeção, tema com imagem: 1º slide / mediana | 53 / 19 ms | — | teste |
+| projeção, tema de cor: 1º slide / mediana | 10 / 12 ms | — | teste |
+| 1º slide depois do Esc: 1ª vez / mediana | 99 / 122 ms | — | teste |
+
+- **Comparação com a 1.3.0** (seção 4): não é direta. O banco é outro, a máquina estava carregada, e a seta é medida
+  até 2 quadros, então depende da taxa da tela. Não houve A/B com a 1.6.0, porque o exe dela não foi guardado (só o
+  setup).
+- **A/B do Eras Completo, no release:** antes × depois do crítico, 3 rodadas alternadas, mediana; nas linhas
+  "melhorou" as faixas não se tocam.
+  - busca: 619 → 98 ms;
+  - digitar: 4.048 → 229 ms;
+  - rolar p95: 95 → 44 ms;
+  - quadros acima de 50 ms: 69 → 0.
+- **O que deu o ganho:**
+  - `contain: strict` no `.reader-body.whole`;
+  - realce só nos blocos com alguma das palavras (`lit` em `findMatches`);
+  - `foldIndex` em cache;
+  - `useDeferredValue` na busca.
+- **Descartado (medido):** `content-visibility: visible` (pior caso de 250 ms), `overflow-anchor: none` e `.para`
+  em bloco.
+
+---
+
+- **Pacote 1.7.0 para outro PC (2026-12-02, pedido do Isaac):** `Levar para outro PC\AVDP-Busca-1.7.0-atualizar-Windows` (+ zip) e
+  cópia em `11.04 - Sincronizar\11.04.01 - Claude\2026-12-02-avdp-busca-1.7.0\`. App = setup de 13:37; Plugin de 21:28
+  (`src-tauri/target-plugin`); `avdp-consulta` 1.7.0 (39 testes). O módulo `avdp-mensagens.js` mudou e vai no pacote;
+  `atualizar/LEIA-ME.txt` já diz isso. `ATUALIZAR.cmd` testado com `SEM_SETUP`. GitHub e tag `v1.7.0` não feitos.
+
+---
+
 ## 5. Pendências (em ordem)
 
 0. **Instalar a 1.3.0** (depende do Isaac): `app/src-tauri/target-1.3/release/bundle/nsis/AVDP Busca_1.3.0_x64-setup.exe` neste PC; **outro PC**: pasta do Drive `11-Inteligência Artificial\11.05 - Isaac\AVDP Busca 1.3.0\` (instalador + `Selos e Eras.zip` + LEIA-ME). Versões antigas: `target-1.2` (1.2.0; compilada lá porque o exe de `target-1.1` estava aberto; o banco fica onde está). Depois, no app: Configurações → Mensagens → **Importar zip…** (`Downloads\Selos e Eras.zip`) e **MessageHub → Sincronizar agora** (~10 min na primeira vez). Para o outro PC, refazer o pacote (`Levar para outro PC`) se quiser levar o banco já com Eras e HUB.
@@ -335,6 +397,14 @@ Testes: `cd app/src-tauri && cargo test --lib` (25 testes passam; `real_local` �
    - 26 traduções locais com menos de 15 parágrafos (textos curtos ou PDF ruim na origem, ex.: "49-1225 A Deidade de Jesus Cristo" só tem a página de copyright).
    - Importação do banco local leva ~18 s em debug (bem menos em release).
    - The Table instalado (`C:\Program Files (x86)\VGR\The Table\1.24.2.7`) sem conteúdo baixado.
+6. **Campo numérico — próxima atualização (Isaac, 2026-12-01: "aumentar e diminuir amador… selecionar toda a quantidade e mudar só digitando").**
+   15 `type="number"` com setas nativas e sem selecionar o valor ao focar: `app/src/components/MessagesPanel.tsx:302` e `:304`
+   (filtro de ano), `SearchOptions.tsx:38`, `SettingsDialog.tsx:190`, `:203`, `:219`, `:844`, `ThemeEditor.tsx:188`, `:225`,
+   `:237`, `:243`, `:247`, `:251`, `:291`, `:301`. `app/src/styles.css` estiliza `input[type='number']` em :353, :674, :1727,
+   :2491, :2500 mas não tira as setas. Conserto: uma regra global `appearance: textfield` + `::-webkit-*-spin-button
+   { -webkit-appearance: none; margin: 0 }`, valor selecionado ao focar (sem o `mouseup` desfazer) e roda do mouse sem mudar
+   o valor (o ThemeEditor tem passo 0,05/0,5). Módulo Holyrics: `app/avdp-consulta/modulo/avdp-mensagens.js:54` e `:58`
+   (`type: 'number'`) — conferir como o Holyrics desenha. Referência: W17 da `design-combo`; portão `checar_pecas_nativas.py app/src` sem PN11.
 
 ---
 

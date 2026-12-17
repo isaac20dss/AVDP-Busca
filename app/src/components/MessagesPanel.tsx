@@ -1,13 +1,15 @@
 // Esquerda na aba Mensagens: pesquisa no estilo The Table e navegação por data/título.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../api'
-import { useMsg } from '../state/msg'
+import { ERAS_BOOK_ID, ERAS_BOOK_TITLE } from '../lib/erasBook'
+import { erasPageQuery, openBookPage, useMsg } from '../state/msg'
 import { useApp } from '../store'
 import { defaultOpts, type GroupRow, type HistoryItem, type MsgResults, type MsgSearch, type MsgStats, type QueryOpts, type Suggestions } from '../types'
 import { Marked } from './Marked'
 import { ModeSwitch, OptionChecks, SYNTAX_HELP } from './SearchOptions'
 import { Icon } from './icons'
 import { useShallow } from 'zustand/react/shallow'
+import { isBook } from '../lib/slides'
 
 const SOURCE_LABEL: Record<string, string> = { local: 'Banco local', cbb: 'Busca CBB', tdf: 'Tabernáculo da Fé', hub: 'MessageHub', livro: 'Livro', import: 'Importada' }
 
@@ -47,6 +49,8 @@ export function MessagesPanel() {
   const [showHistory, setShowHistory] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const seq = useRef(0)
+  /** "eras 60" (ou só "60" com a coleção Eras ligada): abrir o livro na página. */
+  const erasPage = erasPageQuery(query) ?? (collection === 'eras' && /^\d{1,3}$/.test(query.trim()) ? +query.trim() : null)
   // sugestões ao digitar (palavras do índice e títulos), como o Typeahead do The Table
   const [sugg, setSugg] = useState<Suggestions | null>(null)
   const [suggOpen, setSuggOpen] = useState(false)
@@ -183,6 +187,12 @@ export function MessagesPanel() {
                     return
                   }
                   if (e.key === 'Enter') {
+                    if (erasPage != null && !(open && suggIdx >= 0)) {
+                      e.preventDefault()
+                      setSuggOpen(false)
+                      openBookPage(erasPage, false, true)
+                      return
+                    }
                     if (open && suggIdx >= 0) {
                       e.preventDefault()
                       applySuggestion(suggItems[suggIdx])
@@ -337,6 +347,14 @@ export function MessagesPanel() {
             </div>
           </div>
           <ul className="result-list msg-results">
+            {erasPage != null && (
+              <li className="group-line direct" onClick={() => openBookPage(erasPage, false, true)} onDoubleClick={() => openBookPage(erasPage, true, true)} title="Clique para abrir o livro nesta página • duplo clique para projetar">
+                <div className="r-title">
+                  <span className="code">ERAS</span> Uma Exposição das Sete Eras · pág. {erasPage}
+                </div>
+                <div className="r-sub">Abrir o livro completo já nesta página (Enter)</div>
+              </li>
+            )}
             {res?.direct.map((g) => (
               <GroupLine key={`d${g.id}`} g={g} active={g.id === openGroupId} onOpen={(p) => openHit(g.id, null, null, p)} direct />
             ))}
@@ -354,7 +372,7 @@ export function MessagesPanel() {
                 <div className="r-sub">
                   <span className="badge">{h.translation || '—'}</span>
                   {h.source !== 'local' && <span className="badge src">{SOURCE_LABEL[h.source] ?? h.source}</span>}
-                  {byMessage ? <span>{h.hits} ocorrência{h.hits === 1 ? '' : 's'}</span> : <span>§{h.num}</span>}
+                  {byMessage ? <span>{h.hits} ocorrência{h.hits === 1 ? '' : 's'}</span> : <span>{isBook(h.source) ? 'Eras' : `§${h.num}`}</span>}
                   {h.local && <span className="muted">{h.local}</span>}
                 </div>
                 <div className="r-snippet">
@@ -413,12 +431,18 @@ function MessageBrowser({ onOpen, activeId }: { onOpen: (id: number, project: bo
   const [collection, setCollection] = useState<'' | 'selos' | 'eras'>('')
   const [rows, setRows] = useState<GroupRow[]>([])
   const [total, setTotal] = useState(0)
+  /** Coleção das linhas mostradas (o total da lista anterior não vale para a nova enquanto ela carrega). */
+  const [shown, setShown] = useState<'' | 'selos' | 'eras'>('')
+  // o livro inteiro (virtual, fora do banco) abre a coleção Eras quando ela tem capítulos e o filtro deixa
+  const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const showBook = collection === 'eras' && shown === 'eras' && total > 0 && fold(`${ERAS_BOOK_TITLE} livro eras`).includes(fold(filter.trim()))
 
   const load = useCallback(
     async (offset = 0) => {
       try {
         const r = await api.msgList({ filter, only_with_text: onlyText, only_multi: onlyMulti, sort, limit: 300, offset, collection })
         setTotal(r.total)
+        setShown(collection)
         setRows((prev) => (offset ? [...prev, ...r.rows] : r.rows))
       } catch (e) {
         fail(e)
@@ -462,12 +486,23 @@ function MessageBrowser({ onOpen, activeId }: { onOpen: (id: number, project: bo
         </div>
         <div className="list-meta">
           <span>
-            {total} mensage{total === 1 ? 'm' : 'ns'}
+            {showBook ? `Livro completo e ${total} capítulos` : `${total} mensage${total === 1 ? 'm' : 'ns'}`}
             {collection === 'eras' && total === 0 && ' — importe o zip das Eras em Configurações → Mensagens → Livros e séries'}
           </span>
         </div>
       </div>
       <ul className="result-list">
+        {showBook && (
+          <li className={`group-line book-line${activeId === ERAS_BOOK_ID ? ' open' : ''}`} onClick={() => onOpen(ERAS_BOOK_ID, false)} onDoubleClick={() => onOpen(ERAS_BOOK_ID, true)} title="Os 10 capítulos em sequência, com sumário • duplo clique projeta do começo">
+            <div className="r-title">
+              <span className="code">ERAS</span> {ERAS_BOOK_TITLE}
+            </div>
+            <div className="r-sub">
+              <span className="badge whole-book">Livro completo</span>
+              <span className="muted">{total} capítulos em sequência</span>
+            </div>
+          </li>
+        )}
         {rows.map((g) => (
           <GroupLine key={g.id} g={g} active={g.id === activeId} onOpen={(p) => onOpen(g.id, p)} />
         ))}

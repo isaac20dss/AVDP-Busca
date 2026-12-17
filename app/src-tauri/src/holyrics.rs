@@ -25,7 +25,15 @@ pub async fn call(cfg: &HolyricsConfig, action: &str, body: Value) -> Result<Val
     if cfg.token.trim().is_empty() {
         return Err(AppError::msg("Informe o token do API Server do Holyrics em Configurações."));
     }
-    let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(6)).build()?;
+    // um cliente só (cada slide do modo Holyrics é uma chamada; montar o cliente toda vez custava tempo)
+    static CLIENT: std::sync::OnceLock<reqwest::Client> = std::sync::OnceLock::new();
+    let client = match CLIENT.get() {
+        Some(c) => c,
+        None => {
+            let c = reqwest::Client::builder().timeout(std::time::Duration::from_secs(6)).build()?;
+            CLIENT.get_or_init(|| c)
+        }
+    };
     let res = client
         .post(cfg.url(action))
         .json(&body)

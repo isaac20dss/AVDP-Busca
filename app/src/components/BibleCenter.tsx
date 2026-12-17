@@ -4,13 +4,14 @@ import { useEffect, useRef } from 'react'
 import { api } from '../api'
 import { addCurrentToPlaylist } from '../lib/open'
 import { holyricsId, rangeLabel } from '../lib/slides'
-import { slideIndexOfVerse, useBible } from '../state/bible'
+import { markLabel, slideIndexOfVerse, useBible } from '../state/bible'
 import { useApp } from '../store'
 import { Icon } from './icons'
+import { StopHere } from './MessageReader'
 import { useShallow } from 'zustand/react/shallow'
 
 export function BibleCenter() {
-  const { item, cursor, setCursor, live, liveIndex, project, bibles, books, settings, saveSettings, toast, fail } = useApp(useShallow((s) => ({ item: s.item, cursor: s.cursor, setCursor: s.setCursor, live: s.live, liveIndex: s.liveIndex, project: s.project, bibles: s.bibles, books: s.books, settings: s.settings, saveSettings: s.saveSettings, toast: s.toast, fail: s.fail })))
+  const { item, cursor, setCursor, live, liveIndex, project, bibles, books, settings, saveSettings, toast, fail, edgeArmed } = useApp(useShallow((s) => ({ item: s.item, cursor: s.cursor, setCursor: s.setCursor, live: s.live, liveIndex: s.liveIndex, project: s.project, bibles: s.bibles, books: s.books, settings: s.settings, saveSettings: s.saveSettings, toast: s.toast, fail: s.fail, edgeArmed: s.edgeArmed })))
   const { book, chapter, verses, go, loading, shown, fallback, needConfirm, sel, pick, clearSel, projectSelection, confirmProject, favs, toggleFav } = useBible(useShallow((s) => ({ book: s.book, chapter: s.chapter, verses: s.verses, go: s.go, loading: s.loading, shown: s.shown, fallback: s.fallback, needConfirm: s.needConfirm, sel: s.sel, pick: s.pick, clearSel: s.clearSel, projectSelection: s.projectSelection, confirmProject: s.confirmProject, favs: s.favs, toggleFav: s.toggleFav })))
   const listRef = useRef<HTMLDivElement>(null)
   // versões realmente mostradas (a primeira pode ser a reserva, quando a escolhida não tem o livro)
@@ -19,6 +20,10 @@ export function BibleCenter() {
   const isChapter = !!item && item.kind === 'verse' && item.ref.book === book && item.ref.chapter === chapter && !item.ref.verses
   const liveVerses = live?.kind === 'verse' && live.ref.book === book && live.ref.chapter === chapter ? live.slides[liveIndex]?.refs?.map((r) => r.verse) ?? [live.slides[liveIndex]?.ref?.verse] : []
   const curVerse = isChapter ? item!.slides[cursor]?.ref?.verse : undefined
+  // trecho no ar e já limpo (ou outro escolhido): "parou aqui" no fim do versículo no ar, o lido antes dele esmaecido
+  const liveSel = live && liveVerses.length ? (live.ref.verses as number[] | undefined) : undefined
+  const stopVerse = liveSel && sel.join() !== liveSel.join() ? Math.max(...(liveVerses as number[])) : null
+  const armed = sel.length > 1 && live && edgeArmed?.key === live.key ? edgeArmed : null
   const abbrev = (id: string) => bibles.find((b) => b.id === id)?.abbrev ?? id
 
   // capítulo/referência nova: centraliza; clique ou setas no mesmo capítulo: só o necessário para aparecer
@@ -79,7 +84,10 @@ export function BibleCenter() {
           <button onClick={addCurrentToPlaylist} disabled={!isChapter} title="Adicionar à lista (o trecho escolhido, se houver)">
             <Icon name="list" /> Lista
           </button>
-          <button className={isFav ? 'on' : ''} onClick={() => toggleFav(mark)} disabled={!isChapter} title={isFav ? 'Tirar dos favoritos' : 'Guardar nos favoritos'}>
+          <button className={isFav ? 'on' : ''} onClick={() => {
+              toast(`${isFav ? 'Tirado dos favoritos' : 'Guardado nos favoritos'}: ${markLabel(mark)}`, 'ok')
+              toggleFav(mark)
+            }} disabled={!isChapter} title={isFav ? 'Tirar dos favoritos' : 'Guardar nos favoritos'}>
             <Icon name="star" />
           </button>
           <button className={settings.bibleOnlyRef ? 'on' : ''} onClick={() => saveSettings({ bibleOnlyRef: !settings.bibleOnlyRef })} title="Projetar só a referência (ex.: João 3:16), sem o texto">
@@ -112,10 +120,23 @@ export function BibleCenter() {
       {sel.length > 1 && (
         <div className="banner sel">
           {sel.length} versículos escolhidos ({rangeLabel(sel)}): Enter ou "Projetar" mostra {settings.bibleRangeMode === 'juntos' ? 'todos juntos' : 'um por slide'}.{' '}
-          <button className="small" onClick={clearSel}>
+          {armed && (
+            <span className="trecho-fim" role="status">
+              {armed.delta > 0 ? 'Fim do trecho · → de novo continua' : 'Começo do trecho · ← de novo volta'}
+            </span>
+          )}
+          <button className="small" onClick={clearSel} title="Limpar o trecho: a lista mostra onde a projeção parou, e → continua dali">
             Limpar
           </button>
         </div>
+      )}
+      {sel.length < 2 && settings.tipTrechoBible < 3 && verses.length > 0 && (
+        <p className="trecho-tip alone">
+          Dica: clique num versículo e Shift+clique em outro para escolher o trecho que quer projetar.
+          <button className="icon-btn" onClick={() => saveSettings({ tipTrechoBible: 3 })} aria-label="Fechar a dica" title="Não mostrar mais">
+            <Icon name="x" size={12} />
+          </button>
+        </p>
       )}
       <div className={`verse-list cols-${versions.length}`} ref={listRef}>
         {!verses.length &&
@@ -137,7 +158,7 @@ export function BibleCenter() {
         {verses.map((v) => (
           <div
             key={v.verse}
-            className={`verse-row${liveVerses.includes(v.verse) ? ' live' : ''}${v.verse === curVerse ? ' cursor' : ''}${sel.includes(v.verse) ? ' picked' : ''}`}
+            className={`verse-row${liveVerses.includes(v.verse) ? ' live' : ''}${v.verse === curVerse ? ' cursor' : ''}${sel.includes(v.verse) ? ' picked' : ''}${stopVerse != null && v.verse < stopVerse && liveSel!.includes(v.verse) ? ' read' : ''}`}
             // Shift/Ctrl+clique escolhe versículos (e o duplo clique projeta): não deixa o navegador selecionar o texto junto
             onMouseDown={(e) => (e.shiftKey || e.ctrlKey || e.metaKey || e.detail > 1) && e.preventDefault()}
             onClick={(e) => {
@@ -166,6 +187,7 @@ export function BibleCenter() {
             {v.texts.map((t, k) => (
               <span key={k} className="vtext">
                 {t ?? <em className="hint">—</em>}
+                {k === 0 && v.verse === stopVerse && <StopHere />}
               </span>
             ))}
           </div>

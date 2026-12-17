@@ -74,6 +74,25 @@ impl AppState {
             .and_then(|s| serde_json::from_str(&s).ok())
             .unwrap_or_default()
     }
+
+    /// Pasta das fotos do modo Holyrics (`{aba Imagens}\AVDP ao vivo`), pela configuração da tela (`ui`).
+    fn shot_folder(&self) -> PathBuf {
+        let dir = db::setting(&self.conn(), "ui")
+            .ok()
+            .flatten()
+            .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
+            .and_then(|v| v.get("holyricsImageDir")?.as_str().map(str::to_string))
+            .filter(|d| !d.trim().is_empty())
+            .unwrap_or_else(|| DEFAULT_IMAGE_DIR.into());
+        shot_folder_of(&dir)
+    }
+}
+
+/// Pasta das fotos dentro da aba Imagens do Holyrics; pasta vazia nas Configurações = a padrão do Holyrics
+/// (nunca `./AVDP ao vivo` na pasta de trabalho do app).
+fn shot_folder_of(dir: &str) -> PathBuf {
+    let d = dir.trim();
+    PathBuf::from(if d.is_empty() { DEFAULT_IMAGE_DIR } else { d }).join(SHOT_DIR)
 }
 
 // ---------- geral ----------
@@ -985,7 +1004,9 @@ async fn capture_open(app: tauri::AppHandle) -> Res<()> {
     set_full(&win, false)?;
     win.set_always_on_top(false)?;
     win.set_decorations(false)?;
-    win.set_size(tauri::LogicalSize::new(1920.0, 1080.0))?;
+    // pixels de verdade: com a tela em 125% a janela lógica de 1920×1080 virava foto de 2400×1350 (56% mais pixels
+    // para tirar e comprimir); o slide mede em cqh, então o desenho é o mesmo
+    win.set_size(tauri::PhysicalSize::new(1920u32, 1080u32))?;
     win.set_position(off)?;
     win.show()?;
     if let Some(main) = app.get_webview_window("main") {
@@ -998,8 +1019,29 @@ static SHOT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0)
 /// Pasta dentro da aba Imagens do Holyrics com as fotos dos slides.
 const SHOT_DIR: &str = "AVDP ao vivo";
 
-/// Foto da projeção → `{aba Imagens}\AVDP ao vivo\slide-….png` → `ShowImage` no Holyrics.
-/// Nome novo a cada foto (o Holyrics guarda a imagem pelo nome); ficam só as 3 últimas.
+/// Padrão da aba Imagens do Holyrics (o mesmo de `DEFAULT_SETTINGS.holyricsImageDir` na tela).
+const DEFAULT_IMAGE_DIR: &str = r"C:\Holyrics\Holyrics\files\media\image";
+
+/// Apaga as fotos de slide da pasta: as deste processo (`pid`) ou todas (`None`, sobras de queda), menos `keep`.
+/// Sem `keep`, a pasta sai junto se ficar vazia (nunca apaga outra coisa). Devolve quantas fotos apagou.
+fn clear_shots(folder: &std::path::Path, pid: Option<u32>, keep: Option<&str>) -> usize {
+    let prefix = pid.map_or_else(|| "slide-".to_string(), |p| format!("slide-{p}-"));
+    let mut n = 0;
+    for e in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+        let name = e.file_name().to_string_lossy().into_owned();
+        if name.starts_with(&prefix) && name.ends_with(".jpg") && Some(name.as_str()) != keep && std::fs::remove_file(e.path()).is_ok() {
+            n += 1;
+        }
+    }
+    if keep.is_none() {
+        let _ = std::fs::remove_dir(folder); // só sai se vazia
+    }
+    n
+}
+
+/// Foto da projeção → `{aba Imagens}\AVDP ao vivo\slide-{pid}-{n}.jpg` → `ShowImage` no Holyrics.
+/// Nome novo a cada foto (o Holyrics guarda a imagem pelo nome). Nada fica guardado: com a nova no ar, as
+/// anteriores saem; se o Holyrics recusar, sai a nova. Só a foto que está no telão existe no disco.
 #[tauri::command]
 async fn holyrics_show_capture(app: tauri::AppHandle, state: State<'_, AppState>, dir: String) -> Res<String> {
     let lib = PathBuf::from(dir.trim());
@@ -1011,19 +1053,47 @@ async fn holyrics_show_capture(app: tauri::AppHandle, state: State<'_, AppState>
     let folder = lib.join(SHOT_DIR);
     std::fs::create_dir_all(&folder)?;
     let name = format!("slide-{}-{}.jpg", std::process::id(), SHOT.fetch_add(1, std::sync::atomic::Ordering::SeqCst));
-    std::fs::write(folder.join(&name), &png)?;
-    let mut old: Vec<(std::time::SystemTime, PathBuf)> = std::fs::read_dir(&folder)?
-        .filter_map(|e| e.ok())
-        .filter(|e| e.file_name().to_string_lossy().starts_with("slide-"))
-        .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))
-        .collect();
-    old.sort();
-    for (_, p) in old.iter().rev().skip(3) {
-        let _ = std::fs::remove_file(p);
-    }
+    let file = folder.join(&name);
+    std::fs::write(&file, &png)?;
     let cfg = state.holyrics();
-    holyrics::call(&cfg, "ShowImage", serde_json::json!({ "file": format!("{SHOT_DIR}/{name}") })).await?;
+    if let Err(e) = holyrics::call(&cfg, "ShowImage", serde_json::json!({ "file": format!("{SHOT_DIR}/{name}") })).await {
+        let _ = std::fs::remove_file(&file);
+        return Err(e);
+    }
+    clear_shots(&folder, Some(std::process::id()), Some(&name));
     Ok(name)
+}
+
+/// Esc no modo Holyrics: a foto saiu do telão, então sai do disco também (as deste AVDP).
+#[tauri::command]
+fn holyrics_clear_shots(dir: String) -> usize {
+    clear_shots(&shot_folder_of(&dir), Some(std::process::id()), None)
+}
+
+/// Sobras de outro processo (o app caiu com uma foto no ar): saem; a foto deste processo (no ar agora) fica.
+fn clear_foreign_shots(folder: &std::path::Path) -> usize {
+    let mine = format!("slide-{}-", std::process::id());
+    let mut n = 0;
+    for e in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+        let name = e.file_name().to_string_lossy().into_owned();
+        if name.starts_with("slide-") && name.ends_with(".jpg") && !name.starts_with(&mine) && std::fs::remove_file(e.path()).is_ok() {
+            n += 1;
+        }
+    }
+    n
+}
+
+/// Créditos: abre o perfil do autor (@isaac.dss) no navegador do sistema. Só este endereço (nada vindo da tela).
+#[tauri::command]
+fn open_author() -> Res<()> {
+    const URL: &str = "https://instagram.com/isaac.dss";
+    #[cfg(windows)]
+    std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", URL]).spawn()?;
+    #[cfg(target_os = "macos")]
+    std::process::Command::new("open").arg(URL).spawn()?;
+    #[cfg(all(unix, not(target_os = "macos")))]
+    std::process::Command::new("xdg-open").arg(URL).spawn()?;
+    Ok(())
 }
 
 /// "Ir para Holyrics": a janela do AVDP sai da frente (minimiza) e o Holyrics, atrás dela, volta.
@@ -1183,6 +1253,10 @@ fn open_output(app: &tauri::AppHandle, label: &str, url: &str, title: &str, moni
             win.set_decorations(true)?;
             win.set_always_on_top(false)?;
             win.set_size(tauri::LogicalSize::new(960.0, 540.0))?;
+            // a janela da foto do Holyrics (capture_open) mora fora da tela: em janela, volta para o centro
+            if win.outer_position().is_ok_and(|p| p.x < -10000 || p.y < -10000) {
+                win.center()?;
+            }
         }
     }
     win.show()?;
@@ -1194,8 +1268,10 @@ fn open_output(app: &tauri::AppHandle, label: &str, url: &str, title: &str, moni
 
 #[tauri::command]
 async fn projection_close(app: tauri::AppHandle) -> Res<()> {
+    // esconde em vez de fechar: o 1º slide depois do Esc não espera a janela nascer de novo (~450 ms → 1 quadro);
+    // fechar o app fecha esta também (a `main` destruída encerra tudo)
     if let Some(w) = app.get_webview_window("projection") {
-        w.close()?;
+        w.hide()?;
     }
     Ok(())
 }
@@ -1207,6 +1283,8 @@ pub fn run() {
         // aberta para a frente; vindo do módulo (`--holyrics`), ela passa para o modo Holyrics
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
             if is_plugin(app) || holyrics_flag(&argv) {
+                // o AVDP já estava aberto (o setup não limpou): sobras de uma queda anterior saem agora
+                clear_foreign_shots(&app.state::<AppState>().shot_folder());
                 let _ = app.emit_to("main", "holyrics-mode", ());
             }
             if let Some(w) = app.get_webview_window("main") {
@@ -1243,12 +1321,22 @@ pub fn run() {
                 let _ = scope.allow_file(&p);
             }
             app.manage(AppState { db: Mutex::new(conn), path, data_dir: dir, vocab: Mutex::new(HashMap::new()) });
+            // modo Holyrics: fotos de slide que sobraram de uma queda (o app fechado à força) saem ao abrir
+            if is_plugin(app.handle()) || holyrics_flag(std::env::args()) {
+                clear_shots(&app.state::<AppState>().shot_folder(), None, None);
+            }
             Ok(())
         })
         .on_window_event(|w, e| {
             if let tauri::WindowEvent::Destroyed = e {
                 match w.label() {
-                    "main" => w.app_handle().exit(0),
+                    "main" => {
+                        // fecha o app: as fotos de slide deste AVDP saem da aba Imagens do Holyrics
+                        if let Some(st) = w.app_handle().try_state::<AppState>() {
+                            clear_shots(&st.shot_folder(), Some(std::process::id()), None);
+                        }
+                        w.app_handle().exit(0)
+                    }
                     "projection" => {
                         let _ = w.app_handle().emit("projection-closed", ());
                     }
@@ -1329,6 +1417,8 @@ pub fn run() {
             go_to_holyrics,
             capture_open,
             holyrics_show_capture,
+            holyrics_clear_shots,
+            open_author,
             holyrics_call,
             media_list,
             media_add,
@@ -1343,6 +1433,60 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o AVDP Busca");
+}
+
+#[cfg(test)]
+mod shot_tests {
+    #[test]
+    fn clear_shots_only_touches_slide_photos() {
+        let dir = std::env::temp_dir().join(format!("avdp-shots-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        for f in ["slide-7-1.jpg", "slide-7-2.jpg", "slide-8-1.jpg", "fundo.jpg", "slide-7-3.png"] {
+            std::fs::write(dir.join(f), b"x").unwrap();
+        }
+        let left = || {
+            let mut v: Vec<String> = std::fs::read_dir(&dir).map(|r| r.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect()).unwrap_or_default();
+            v.sort();
+            v
+        };
+        // foto nova no ar: as outras deste processo saem; a de outro processo e o que não é foto ficam
+        assert_eq!(super::clear_shots(&dir, Some(7), Some("slide-7-2.jpg")), 1);
+        assert_eq!(left(), ["fundo.jpg", "slide-7-2.jpg", "slide-7-3.png", "slide-8-1.jpg"]);
+        // Esc / fechar: todas deste processo; a pasta fica porque não está vazia
+        assert_eq!(super::clear_shots(&dir, Some(7), None), 1);
+        assert_eq!(left(), ["fundo.jpg", "slide-7-3.png", "slide-8-1.jpg"]);
+        // ao abrir (sobras de queda): todas as fotos
+        assert_eq!(super::clear_shots(&dir, None, None), 1);
+        assert_eq!(left(), ["fundo.jpg", "slide-7-3.png"]);
+        // pasta só com fotos: sai inteira
+        for f in ["fundo.jpg", "slide-7-3.png"] {
+            std::fs::remove_file(dir.join(f)).unwrap();
+        }
+        std::fs::write(dir.join("slide-9-1.jpg"), b"x").unwrap();
+        assert_eq!(super::clear_shots(&dir, None, None), 1);
+        assert!(!dir.exists());
+    }
+
+    #[test]
+    fn foreign_shots_go_and_mine_stays() {
+        let dir = std::env::temp_dir().join(format!("avdp-shots-foreign-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let mine = format!("slide-{}-4.jpg", std::process::id());
+        for f in [mine.as_str(), "slide-99999-1.jpg", "fundo.jpg"] {
+            std::fs::write(dir.join(f), b"x").unwrap();
+        }
+        assert_eq!(super::clear_foreign_shots(&dir), 1);
+        assert!(dir.join(&mine).exists() && dir.join("fundo.jpg").exists() && !dir.join("slide-99999-1.jpg").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn empty_image_dir_is_the_holyrics_default() {
+        assert_eq!(super::shot_folder_of("  "), std::path::PathBuf::from(super::DEFAULT_IMAGE_DIR).join(super::SHOT_DIR));
+        assert_eq!(super::shot_folder_of(r" D:\img "), std::path::PathBuf::from(r"D:\img").join(super::SHOT_DIR));
+    }
 }
 
 #[cfg(test)]

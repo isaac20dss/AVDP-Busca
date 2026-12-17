@@ -68,6 +68,7 @@ fn chunk_glued(t: &str, max: usize) -> Vec<String> {
     if !cur.trim().is_empty() {
         out.push(cur.trim().to_string());
     }
+    keep_closers(&mut out);
     // evita último pedaço minúsculo
     if out.len() > 1 && len(out.last().unwrap()) * 4 < max {
         let last = out.pop().unwrap();
@@ -76,6 +77,42 @@ fn chunk_glued(t: &str, max: usize) -> Vec<String> {
         prev.push_str(&last);
     }
     out
+}
+
+/// O fechamento (`]`, `)`, `}`, `»`, aspas; a reta só com uma aberta antes; com a pontuação grudada) não começa slide sozinho: volta para o pedaço de
+/// antes, sem espaço; pedaço que fica vazio sai. Com palavras antes dele, fica. Mesma regra do `keepClosers` do app.
+fn keep_closers(out: &mut Vec<String>) {
+    // pontuação grudada e até entre os fechamentos ("].)"); depois: espaço, fim ou travessão colado ("]—e")
+    static CLOSER: Lazy<Regex> = Lazy::new(|| Regex::new(r#"^(?:[\])}»”’"][.,;:!?…]*)+"#).unwrap());
+    let mut i = 1;
+    let mut again = false;
+    while i < out.len() {
+        // aspa reta só fecha se há uma aberta antes no parágrafo (nº ímpar delas)
+        let quotes_before: usize = out[..i].iter().map(|s| s.matches('"').count()).sum();
+        let m = CLOSER.find(&out[i]).filter(|m| {
+            let after = out[i][m.end()..].chars().next();
+            after.is_none_or(|c| c.is_whitespace() || c == '—' || c == '–') && (!m.as_str().contains('"') || quotes_before % 2 == 1)
+        });
+        let Some(m) = m else {
+            i += 1;
+            again = false;
+            continue;
+        };
+        let closer = m.as_str().to_string();
+        let rest = out[i][m.end()..].trim().to_string();
+        if again {
+            out[i - 1].push(' ');
+        }
+        out[i - 1].push_str(&closer);
+        if rest.is_empty() {
+            out.remove(i);
+            again = false;
+        } else {
+            // confere de novo o mesmo pedaço: em "[Amém.] ) E…" o ")" também volta (com o espaço que tinha)
+            out[i] = rest;
+            again = true;
+        }
+    }
 }
 
 /// Parágrafos da letra (separados por linha em branco), sem a linha de etiqueta ("Refrão:").
@@ -165,6 +202,30 @@ mod tests {
         ];
         for (text, max, want) in cases {
             assert_eq!(chunk_text(&text, max), want, "{text}");
+        }
+    }
+
+    #[test]
+    fn closers_do_not_start_a_slide_alone() {
+        // mesmos casos e saídas do tools/slides.test.mjs do app (keepClosers), 2026-12-01
+        let cases: Vec<(&str, usize, Vec<&str>)> = vec![
+            ("Ele disse assim. [Congregação: Amém.] E então o irmão continuou falando.", 38, vec!["Ele disse assim. [Congregação: Amém.]", "E então o irmão continuou falando."]),
+            ("Leia isto {veja o capítulo.} Depois volte ao começo do texto.", 28, vec!["Leia isto {veja o capítulo.}", "Depois volte ao começo do texto."]),
+            ("Ele gritou: «Olha o Cordeiro!» E todos olharam para lá.", 30, vec!["Ele gritou: «Olha o Cordeiro!»", "E todos olharam para lá."]),
+            ("Está escrito [em Atos 2.]. Então Pedro se levantou e falou.", 26, vec!["Está escrito [em Atos 2.].", "Então Pedro se levantou e falou."]),
+            ("Começa aqui [nota do editor.]", 28, vec!["Começa aqui [nota do editor.]"]),
+            ("[a b c d e f g h i j k l m n o p]", 12, vec!["[a b c d e f", "g h i j k l", "m n o p]"]),
+            ("Primeira frase curta. (Segunda frase entre parênteses aqui.)", 40, vec!["Primeira frase curta.", "(Segunda frase entre parênteses aqui.)"]),
+            ("Fim da primeira frase. \"Começo da citação que segue.\"", 32, vec!["Fim da primeira frase.", "\"Começo da citação que segue.\""]),
+            ("Ele disse: \"Eles entraram no princípio. \" \" E lembrem-se, foi no entardecer.\"", 44, vec!["Ele disse: \"Eles entraram no princípio.\"", "\" E lembrem-se, foi no entardecer.\""]),
+            ("Fim aqui agora. \" Abre com espaço e segue a citação.\"", 18, vec!["Fim aqui agora.", "\" Abre com espaço", "e segue a", "citação.\""]),
+            ("Ele disse (citando [em Atos 2.].) E então o povo ouviu tudo.", 32, vec!["Ele disse (citando [em Atos 2.].)", "E então o povo ouviu tudo."]),
+            ("Ele disse (citando [em Atos 2.].)", 30, vec!["Ele disse (citando [em Atos 2.].)"]),
+            ("Ele disse assim (nota [Amém.] ) E então o irmão continuou falando.", 34, vec!["Ele disse assim (nota [Amém.] )", "E então o irmão continuou falando."]),
+            ("Ele disse [nota do editor.]—e continuou falando muito.", 28, vec!["Ele disse [nota do editor.]", "—e continuou falando muito."]),
+        ];
+        for (text, max, want) in cases {
+            assert_eq!(chunk_text(text, max), want, "{text}");
         }
     }
 

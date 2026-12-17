@@ -10,9 +10,12 @@ import type { CustomFont, ThemeData, ThemeRow } from '../types'
 import { Modal } from './Modal'
 import { SlideRender } from './SlideRender'
 import { Icon } from './icons'
-import { useShallow } from 'zustand/react/shallow'
+import { useShallow } from 'zustand/react/shallow'
+import { confirm } from './Confirm'
 
 const SAMPLE = 'Grandioso és Tu, Senhor\nTua glória enche a terra\nE os céus proclamam\nO Teu poder'
+const SAMPLE_LONG =
+  'E, agora, se você não conhece a Palavra, como vai saber o que Deus prometeu? Leia-a, creia nela, e Ele fará exatamente o que prometeu fazer, porque Ele não pode mentir.'
 
 export function ThemeEditor({ initial }: { initial: ThemeRow }) {
   const { setModal, loadThemes, fail, toast, sendLive, themes } = useApp(useShallow((s) => ({ setModal: s.setModal, loadThemes: s.loadThemes, fail: s.fail, toast: s.toast, sendLive: s.sendLive, themes: s.themes })))
@@ -23,6 +26,11 @@ export function ThemeEditor({ initial }: { initial: ThemeRow }) {
   const mg = margins(t)
   const chunkHere = chunkOfTheme(t)
   const close = () => setModal(null)
+  // Esc, clique fora ou × com algo mudado: pergunta antes de jogar fora
+  const [start] = useState(() => JSON.stringify([initial.name, parseTheme(initial)]))
+  const tryClose = async () => {
+    if (JSON.stringify([name, t]) === start || (await confirm('Descartar as alterações deste tema?'))) close()
+  }
 
   const [sizeDraft, setSizeDraft] = useState<string | null>(null)
   const commitSize = () => {
@@ -81,7 +89,7 @@ export function ThemeEditor({ initial }: { initial: ThemeRow }) {
   return (
     <Modal
       title="Tema"
-      onClose={close}
+      onClose={tryClose}
       wide
       footer={
         <>
@@ -308,6 +316,14 @@ export function ThemeEditor({ initial }: { initial: ThemeRow }) {
         <div className="theme-preview">
           <div className="preview-frame">
             <SlideRender slide={{ text: sample, footer: 'João 3:16 (BPM)' }} theme={t} />
+          </div>
+          <div className="seg" role="group" aria-label="Texto de exemplo">
+            <button className={sample === SAMPLE ? 'on' : ''} onClick={() => setSample(SAMPLE)} title="Exemplo curto, como uma letra">
+              Letra
+            </button>
+            <button className={sample === SAMPLE_LONG ? 'on' : ''} onClick={() => setSample(SAMPLE_LONG)} title="Exemplo longo, como um parágrafo de mensagem">
+              Mensagem
+            </button>
           </div>
           <textarea value={sample} onChange={(e) => setSample(e.target.value)} rows={5} />
         </div>

@@ -1,7 +1,7 @@
 // Configurações: projeção, slides, Bíblias, fontes de mensagens, Holyrics, sobre.
 import { listen } from '@tauri-apps/api/event'
 import { open as openDialog } from '@tauri-apps/plugin-dialog'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentType, type RefObject } from 'react'
 import { api, errText } from '../api'
 import { EBIBLE_VERSIONS, makeBookResolver, parseBibleText } from '../lib/bibleImport'
 import { ACTIONS, comboFromEvent, effectiveMap, isBareCharacter, keysFor, prettyCombo, type ActionId } from '../lib/hotkeys'
@@ -12,38 +12,129 @@ import { cycleVersions, useBible } from '../state/bible'
 import { useApp } from '../store'
 import type { MonitorInfo, MsgStats } from '../types'
 import { Modal } from './Modal'
-import { Icon } from './icons'
+import { Icon, type IconName } from './icons'
+import { IsaacLockup, IsaacMark } from './IsaacSignature'
 import { useShallow } from 'zustand/react/shallow'
+import { confirm } from './Confirm'
 
-const TABS = [
-  ['projecao', 'Projeção'],
-  ['biblias', 'Bíblias'],
-  ['mensagens', 'Mensagens'],
-  ['atalhos', 'Atalhos'],
-  ['holyrics', 'Holyrics'],
-  ['sobre', 'Sobre'],
-] as const
+// Abas de trabalho em cima (com ícone); Sobre e Créditos embaixo, separadas: hierarquia de uso, nada foi tirado.
+const TABS: [id: string, label: string, icon: IconName | null, Tab: ComponentType][] = [
+  ['projecao', 'Projeção', 'monitor', ProjectionTab],
+  ['biblias', 'Bíblias', 'book', BiblesTab],
+  ['mensagens', 'Mensagens', 'message', MessagesTab],
+  ['atalhos', 'Atalhos', 'keyboard', HotkeysTab],
+  ['holyrics', 'Holyrics', 'send', HolyricsTab],
+  ['sobre', 'Sobre', null, AboutTab],
+  ['creditos', 'Créditos', null, CreditsTab],
+]
+
+/** Sem acento e em minúsculas: "rodape" acha "Rodapé". */
+const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
+/**
+ * Busca de opção: com texto, todas as abas aparecem uma embaixo da outra e só ficam os blocos (título de seção, linha
+ * de opção) que têm o texto; a seção inteira fica se o título bate. Filtra no DOM (atributo `hidden`), sem recriar nada,
+ * e refaz quando uma aba termina de carregar algo (lista de monitores, contagens).
+ */
+function useOptionFilter(body: RefObject<HTMLDivElement | null>, q: string) {
+  const [hits, setHits] = useState(0)
+  useLayoutEffect(() => {
+    const el = body.current
+    const needle = fold(q.trim())
+    if (!el || !needle) return
+    const run = () => {
+      let total = 0
+      for (const g of el.querySelectorAll<HTMLElement>('.settings-group')) {
+        let n = 0
+        let head: HTMLElement | null = null
+        let headHit = false
+        for (const c of g.querySelector('.form')?.children ?? []) {
+          const b = c as HTMLElement
+          if (b.tagName === 'H3') {
+            head = b
+            headHit = fold(b.textContent ?? '').includes(needle)
+            b.hidden = !headHit
+            continue
+          }
+          const extra = [...b.querySelectorAll<HTMLInputElement>('[placeholder],[title]')].map((x) => `${x.placeholder ?? ''} ${x.title}`).join(' ')
+          const hit = headHit || fold(`${b.textContent} ${extra}`).includes(needle)
+          if (b.hidden !== !hit) b.hidden = !hit
+          if (hit) {
+            n++
+            if (head) head.hidden = false
+          }
+        }
+        g.hidden = n === 0
+        total += n
+      }
+      setHits(total)
+    }
+    run()
+    const mo = new MutationObserver(run)
+    mo.observe(el, { childList: true, subtree: true, characterData: true })
+    return () => mo.disconnect()
+  }, [body, q])
+  return hits
+}
 
 export function SettingsDialog({ initialTab }: { initialTab?: string }) {
   const setModal = useApp((s) => s.setModal)
   const [tab, setTab] = useState(initialTab ?? 'projecao')
+  const [q, setQ] = useState('')
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const searching = q.trim() !== ''
+  const hits = useOptionFilter(bodyRef, q)
+  const Current = (TABS.find((t) => t[0] === tab) ?? TABS[0])[3]
+  const go = (id: string) => {
+    setQ('')
+    setTab(id)
+  }
   return (
     <Modal title="Configurações" onClose={() => setModal(null)} wide>
       <div className="settings">
         <nav className="settings-nav">
-          {TABS.map(([id, label]) => (
-            <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
+          <label className="settings-search">
+            <Icon name="search" size={15} />
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' && q) {
+                  e.preventDefault()
+                  setQ('')
+                }
+              }}
+              placeholder="Buscar opção"
+              aria-label="Buscar opção nas configurações"
+              title="Esc limpa a busca"
+              data-esc-clears
+              autoFocus
+            />
+          </label>
+          {TABS.map(([id, label, icon]) => (
+            <button key={id} className={`${!searching && tab === id ? 'on' : ''}${icon ? '' : ' meta'}`} onClick={() => go(id)}>
+              {icon && <Icon name={icon} size={16} />}
               {label}
             </button>
           ))}
         </nav>
-        <div className="settings-body">
-          {tab === 'projecao' && <ProjectionTab />}
-          {tab === 'biblias' && <BiblesTab />}
-          {tab === 'mensagens' && <MessagesTab />}
-          {tab === 'atalhos' && <HotkeysTab />}
-          {tab === 'holyrics' && <HolyricsTab />}
-          {tab === 'sobre' && <AboutTab />}
+        <div className={`settings-body${searching ? ' searching' : ''}`} ref={bodyRef} key={searching ? 'q' : tab}>
+          {searching ? (
+            <>
+              {TABS.map(([id, label, , Tab]) => (
+                <section key={id} className="settings-group">
+                  <button className="settings-group-title" onClick={() => go(id)} title={`Abrir a aba ${label}`}>
+                    {label}
+                  </button>
+                  <Tab />
+                </section>
+              ))}
+              {hits === 0 && <p className="hint settings-none">Nenhuma opção com “{q.trim()}”.</p>}
+            </>
+          ) : (
+            <Current />
+          )}
         </div>
       </div>
     </Modal>
@@ -388,9 +479,18 @@ function BiblesTab() {
 
       <h3>Importar arquivo</h3>
       <div className="row3">
-        <input placeholder="Sigla (ex.: ARC1911)" value={meta.abbrev} onChange={(e) => setMeta({ ...meta, abbrev: e.target.value })} />
-        <input placeholder="Nome da versão" value={meta.name} onChange={(e) => setMeta({ ...meta, name: e.target.value })} />
-        <input placeholder="Licença / origem" value={meta.license} onChange={(e) => setMeta({ ...meta, license: e.target.value })} />
+        <label>
+          Sigla
+          <input placeholder="ex.: ARC1911" value={meta.abbrev} onChange={(e) => setMeta({ ...meta, abbrev: e.target.value })} />
+        </label>
+        <label>
+          Nome da versão
+          <input placeholder="ex.: Almeida Revista e Corrigida" value={meta.name} onChange={(e) => setMeta({ ...meta, name: e.target.value })} />
+        </label>
+        <label>
+          Licença / origem
+          <input placeholder="ex.: domínio público" value={meta.license} onChange={(e) => setMeta({ ...meta, license: e.target.value })} />
+        </label>
       </div>
       <div className="row-buttons">
         <label className="button">
@@ -413,6 +513,8 @@ function FooterEditor() {
   const sample = { codigo: '63-0324N', titulo: 'O Sétimo Selo', num: 12, local: 'Jeffersonville, Indiana', traducao: 'GVD' }
   // troca o que vem grudado antes do {num} (o "§") pelo símbolo escolhido
   const symbol = (sym: string) => set(tpl.includes('{num}') ? tpl.replace(/[^·|•{}]*\{num\}/, (m) => `${m.startsWith(' ') ? ' ' : ''}${sym}{num}`) : `${tpl} · ${sym}{num}`)
+  // símbolo em uso no modelo (o que vem grudado antes do {num}); null = modelo sem número
+  const cur = tpl.match(/([^·|•{}]*)\{num\}/)?.[1].trim() ?? null
   const FIELDS: [string, string][] = [
     ['{codigo}', 'código'],
     ['{titulo}', 'título'],
@@ -432,7 +534,7 @@ function FooterEditor() {
       <div className="row-buttons wrap">
         <span className="hint">Símbolo antes do número:</span>
         {['§', '¶', 'nº ', '# ', 'par. ', ''].map((s) => (
-          <button key={s || 'nada'} className="small" onClick={() => symbol(s)}>
+          <button key={s || 'nada'} className={`small${cur === s.trim() ? ' on' : ''}`} aria-pressed={cur === s.trim()} onClick={() => symbol(s)}>
             {s.trim() || 'sem símbolo'}
           </button>
         ))}
@@ -500,8 +602,10 @@ function MessagesTab() {
       )}
       <label className="frow">
         <input type="checkbox" checked={settings.autoSync} onChange={(e) => saveSettings({ autoSync: e.target.checked })} />
-        <b>Sincronizar automaticamente</b> — ao abrir o programa, baixa o que for novo ou revisado no Tabernáculo da Fé e no Busca CBB (mensagens editadas aqui não
-        são alteradas). Desligado, o programa só avisa quando houver novidade online.
+        <span className="frow-text">
+          <b>Sincronizar automaticamente</b> — ao abrir o programa, baixa o que for novo ou revisado no Tabernáculo da Fé e no Busca CBB (mensagens editadas aqui não
+          são alteradas). Desligado, o programa só avisa quando houver novidade online.
+        </span>
       </label>
       <h3>Banco local (database-mensagens)</h3>
       <div className="row-buttons">
@@ -657,6 +761,12 @@ function MessagesTab() {
         Escolha o zip (ou a pasta) com os TXT: o livro "Uma Exposição das Sete Eras da Igreja" entra com um capítulo por mensagem (códigos ERAS-01 a ERAS-10);
         as mensagens dos Selos só entram se o texto ainda não estiver no banco. Importar de novo atualiza, não duplica.
       </p>
+      {!!stats?.book_no_page && (
+        <p className="hint warn-line">
+          {stats.book_no_page} capítulo(s) das Eras foram importados sem o número da página: no telão e no leitor eles aparecem sem
+          número. Importe o zip de novo para aparecer "pág. 91" (atualiza, não duplica).
+        </p>
+      )}
       <div className="row-buttons">
         <button
           className="primary"
@@ -743,7 +853,7 @@ function HolyricsTab() {
         No Holyrics: <b>Arquivo → Configurações → API Server</b>, ative o servidor e crie um token com permissão para <i>ShowVerse</i>,
         <i> ShowQuickPresentation</i> e <i>GetBibleVersionsV2</i>. O Holyrics projeta com as Bíblias dele (NVI, ACF, NAA…).
       </p>
-      <div className="row3">
+      <div className="row3 holyrics-conn">
         <label>
           Endereço
           <input value={cfg.host} onChange={(e) => setCfg({ ...cfg, host: e.target.value })} />
@@ -790,7 +900,7 @@ function HolyricsTab() {
           {settings.holyricsVersion && !versions.some((v) => v.key === settings.holyricsVersion) && <option value={settings.holyricsVersion}>{settings.holyricsVersion}</option>}
         </select>
       </label>
-      <label className="frow">
+      <label>
         Pasta Imagens do Holyrics (AVDP Busca Plugin: os slides vão como imagem para "AVDP ao vivo" dentro dela)
         <input className="grow" value={settings.holyricsImageDir} onChange={(e) => saveSettings({ holyricsImageDir: e.target.value })} placeholder="C:\Holyrics\Holyrics\files\media\image" />
       </label>
@@ -805,15 +915,94 @@ function AboutTab() {
   }, [])
   return (
     <div className="form">
-      <h3>AVDP Busca {info?.version}</h3>
-      <p className="hint">Dados: {info?.data_dir}</p>
-      <p className="hint">Banco: {info?.db_path}</p>
+      <h3 className="about-title">
+        <img src="/logo.svg" alt="" /> AVDP Busca {info?.version && <span className="badge">{info.version}</span>}
+      </h3>
+      <div className="about-paths">
+        <p>Dados: {info?.data_dir}</p>
+        <p>Banco: {info?.db_path}</p>
+      </div>
       <h3>Como usar</h3>
       <p className="hint">
         Clique num slide para projetar. Na Bíblia, digite a referência (jo 3 16) ou palavras. Nas Mensagens, a lista mostra cada data com as traduções
         disponíveis; no leitor, escolha a tradução e use {prettyCombo('Ctrl+Shift+F')} para procurar dentro da mensagem. Os atalhos seguem o Holyrics e podem
         ser trocados na aba Atalhos.
       </p>
+    </div>
+  )
+}
+
+/** O que o app usa de terceiros, com a licença conferida no pacote (package.json / Cargo, 2026-12-01). */
+const THIRD_PARTY: { group: string; items: [string, string, string][] }[] = [
+  {
+    group: 'Programas',
+    items: [
+      ['Tauri', 'janela do app (Rust + WebView2)', 'MIT ou Apache-2.0'],
+      ['React', 'interface', 'MIT'],
+      ['Zustand', 'estado da tela', 'MIT'],
+      ['SQLite + rusqlite', 'banco e busca de texto (FTS5)', 'domínio público · MIT'],
+      ['rust-stemmers · strsim', 'variações de palavra e busca aproximada', 'MIT/BSD-3 · MIT'],
+      ['reqwest · tokio', 'conexão com o Holyrics e as fontes de mensagens', 'MIT ou Apache-2.0 · MIT'],
+      ['pdf.js', 'importar PDF', 'Apache-2.0'],
+      ['mammoth', 'importar Word', 'BSD-2-Clause'],
+      ['JSZip', 'importar PowerPoint/ODT', 'MIT'],
+      ['ttf-parser', 'fontes instaladas e importadas', 'MIT ou Apache-2.0'],
+      ['Feather Icons', 'desenho dos ícones', 'MIT'],
+    ],
+  },
+  {
+    group: 'Fontes de letra',
+    items: [
+      ['Inter, Lato, Merriweather, Montserrat, Open Sans', 'interface e temas (Fontsource)', 'SIL OFL 1.1'],
+      ['Roboto Slab', 'temas (Fontsource)', 'Apache-2.0'],
+    ],
+  },
+  {
+    group: 'Bíblias livres (eBible.org)',
+    items: EBIBLE_VERSIONS.map((v) => [v.abbrev, v.name, v.license] as [string, string, string]),
+  },
+  {
+    group: 'Textos',
+    items: [
+      ['Mensagens', 'Busca CBB, Tabernáculo da Fé e MessageHub (APIs públicas)', 'direitos de cada fonte'],
+      ['ACF, NVI, KJA e Bíblias do Holyrics', 'arquivos do usuário / Holyrics', 'licença de cada editora'],
+    ],
+  },
+]
+
+/**
+ * Aba Créditos: o autor é o protagonista (Isaac, 2026-12-02: "o foco sou eu") — assinatura grande no topo, nome com peso
+ * de título, @isaac.dss como botão; os créditos de terceiros descem para uma seção menor embaixo.
+ */
+function CreditsTab() {
+  const fail = useApp((s) => s.fail)
+  return (
+    <div className="form credits">
+      <header className="credits-hero">
+        <IsaacLockup className="credits-lockup" />
+        <h2>Desenvolvido por Isaac dos Santos Silva</h2>
+        <p>Design de interfaces, aplicativos e sistemas sob medida</p>
+        <button className="credits-ig" onClick={() => api.openAuthor().catch(fail)} title="Abre instagram.com/isaac.dss no navegador">
+          <IsaacMark className="credits-mark" />
+          @isaac.dss
+          <Icon name="external" size={15} />
+        </button>
+      </header>
+      <h3 className="credits-third-title">Créditos de terceiros</h3>
+      {THIRD_PARTY.map((g) => (
+        <section key={g.group} className="credits-third">
+          <h4>{g.group}</h4>
+          <ul className="credits-list">
+            {g.items.map(([name, what, lic]) => (
+              <li key={name}>
+                <b>{name}</b>
+                <span>{what}</span>
+                <small>{lic}</small>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   )
 }

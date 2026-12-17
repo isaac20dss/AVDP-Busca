@@ -3,12 +3,14 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../api'
 import { openRef } from '../lib/open'
 import { useBible } from '../state/bible'
-import { useMsg } from '../state/msg'
-import { useApp } from '../store'
+import { ERAS_BOOK_ID, ERAS_BOOK_TITLE } from '../lib/erasBook'
+import { bookPages, erasPageQuery, locatePage, openBookPage, useMsg } from '../state/msg'
+import { guardEsc, useApp } from '../store'
 import { defaultOpts, type GroupRow, type MsgHit, type SongHit, type VerseHit, type VerseRef } from '../types'
 import { Marked } from './Marked'
 import { Icon } from './icons'
-import { useShallow } from 'zustand/react/shallow'
+import { useShallow } from 'zustand/react/shallow'
+import { isBook } from '../lib/slides'
 
 interface Entry {
   key: string
@@ -30,43 +32,94 @@ export function GlobalSearch() {
   const [sel, setSel] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const seq = useRef(0)
+  /** Última posição do mouse na lista: item que nasce embaixo do mouse parado não rouba a seleção. */
+  const lastPt = useRef<string | null>(null)
+  const [searching, setSearching] = useState(false)
   const close = () => setModal(null)
 
   useEffect(() => inputRef.current?.focus(), [])
 
   useEffect(() => {
     const my = ++seq.current
-    const t = setTimeout(async () => {
+    setSearching(!!q.trim())
+    const t = setTimeout(() => {
+      setGroups([])
+      setParas([])
+      setVerses([])
+      setSel(0)
       if (!q.trim()) {
         setRef(null)
         setSongs([])
-        setGroups([])
-        setParas([])
-        setVerses([])
         return
       }
+      // cada busca aparece quando chega: a referência e as músicas não esperam a busca de texto (FTS) das mensagens e da Bíblia
+      const live = () => my === seq.current
+      let pending = 4
+      const done = () => {
+        if (--pending === 0 && live()) setSearching(false)
+      }
       const bible = settings.bibleVersions[0]
-      const [r, s, m, v] = await Promise.all([
-        /\d/.test(q) ? api.bibleParseRef(q).catch(() => null) : Promise.resolve(null),
-        api.songsSearch(q, defaultOpts(), '').catch(() => null),
-        q.trim().length >= 3
-          ? api.msgSearch({ query: q, opts: defaultOpts({ whole_word: true }), year_from: null, year_to: null, local: '', translations: [], sources: [], only_preferred: true, sort: 'relevance', by_message: false, limit: 6, offset: 0 }).catch(() => null)
-          : Promise.resolve(null),
-        bible && q.trim().length >= 3 ? api.bibleSearch({ query: q, opts: defaultOpts({ whole_word: true }), bible, scope: 'all', book: 0, limit: 6 }).catch(() => null) : Promise.resolve(null),
-      ])
-      if (my !== seq.current) return
-      setRef(r)
-      setSongs(s?.hits.slice(0, 8) ?? [])
-      setGroups(m?.direct.slice(0, 5) ?? [])
-      setParas(m?.hits ?? [])
-      setVerses(v?.hits ?? [])
-      setSel(0)
+      const long = q.trim().length >= 3
+      ;(/\d/.test(q) ? api.bibleParseRef(q).catch(() => null) : Promise.resolve(null)).then((r) => {
+        if (live()) setRef(r)
+        done()
+      })
+      api
+        .songsSearch(q, defaultOpts(), '')
+        .catch(() => null)
+        .then((s) => {
+          if (live()) setSongs(s?.hits.slice(0, 8) ?? [])
+          done()
+        })
+      ;(long
+        ? api.msgSearch({ query: q, opts: defaultOpts({ whole_word: true }), year_from: null, year_to: null, local: '', translations: [], sources: [], only_preferred: true, sort: 'relevance', by_message: false, limit: 6, offset: 0 }).catch(() => null)
+        : Promise.resolve(null)
+      ).then((m) => {
+        if (live()) {
+          setGroups(m?.direct.slice(0, 5) ?? [])
+          setParas(m?.hits ?? [])
+        }
+        done()
+      })
+      ;(bible && long ? api.bibleSearch({ query: q, opts: defaultOpts({ whole_word: true }), bible, scope: 'all', book: 0, limit: 6 }).catch(() => null) : Promise.resolve(null)).then((v) => {
+        if (live()) setVerses(v?.hits ?? [])
+        done()
+      })
     }, 120)
     return () => clearTimeout(t)
   }, [q, settings.bibleVersions])
 
+  const erasPage = erasPageQuery(q)
+  // capítulo dono da página pedida (índice das páginas já em cache depois da 1ª vez)
+  const [erasAt, setErasAt] = useState<{ n: number; title: string } | null>(null)
+  useEffect(() => {
+    let live = true
+    if (erasPage == null) return setErasAt(null)
+    bookPages().then((idx) => {
+      const at = locatePage(idx, erasPage).at
+      if (live) setErasAt(at ? { n: +at.code.slice(-2), title: at.title } : null)
+    })
+    return () => {
+      live = false
+    }
+  }, [erasPage])
   const entries = useMemo<Entry[]>(() => {
     const out: Entry[] = []
+    // "eras 60": o livro das Eras inteiro, aberto já na página 60
+    if (erasPage != null)
+      out.push({ key: 'eras-page', section: 'Eras', title: `Uma Exposição das Sete Eras · pág. ${erasPage}`, sub: erasAt ? `Cap. ${erasAt.n} · ${erasAt.title} · abrir no livro completo` : 'Abrir o livro completo nesta página', run: (p) => openBookPage(erasPage, p, true) })
+    // "eras", "eras completo", "sete eras": o livro inteiro (fica fora do banco, a busca de mensagens não acha)
+    else if (/^(?:eras|eras completo|sete eras|livro das eras)$/i.test(q.trim()))
+      out.push({
+        key: 'eras-book',
+        section: 'Eras',
+        title: ERAS_BOOK_TITLE,
+        sub: 'Os 10 capítulos em sequência',
+        run: (p) => {
+          setTab('mensagens')
+          useMsg.getState().open(ERAS_BOOK_ID, null, null, [], p)
+        },
+      })
     if (ref) {
       const b = books.find((x) => x.id === ref.book)
       out.push({
@@ -112,7 +165,7 @@ export function GlobalSearch() {
       out.push({
         key: `p${h.paragraph_id}`,
         section: 'Parágrafos',
-        title: `${h.code} ${h.title} §${h.num}`,
+        title: `${h.code} ${h.title}${isBook(h.source) ? '' : ` §${h.num}`}`,
         sub: h.translation,
         marked: h.marked,
         run: (p) => {
@@ -122,7 +175,7 @@ export function GlobalSearch() {
       }),
     )
     return out
-  }, [ref, songs, groups, verses, paras, books, setTab])
+  }, [ref, songs, groups, verses, paras, books, setTab, erasPage, erasAt, q])
 
   const go = (e: Entry, project: boolean) => {
     close()
@@ -139,9 +192,15 @@ export function GlobalSearch() {
             ref={inputRef}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Música, referência (jo 3 16), código de mensagem (65-1127), palavras…"
+            placeholder="Música, referência (jo 3 16), código de mensagem (65-1127), eras 60, palavras…"
             onKeyDown={(e) => {
-              if (e.key === 'Escape') close()
+              if (e.key === 'Escape') {
+                // o 2º Esc de um duplo Esc não pode atravessar e encerrar o telão (mesma trava das janelas)
+                e.preventDefault()
+                e.stopPropagation()
+                guardEsc()
+                close()
+              }
               else if (e.key === 'ArrowDown') {
                 e.preventDefault()
                 setSel((s) => Math.min(s + 1, entries.length - 1))
@@ -151,7 +210,6 @@ export function GlobalSearch() {
               } else if (e.key === 'Enter' && entries[sel]) go(entries[sel], e.ctrlKey || e.metaKey)
             }}
           />
-          <kbd>Enter</kbd> abrir · <kbd>Ctrl+Enter</kbd> projetar
         </div>
         <ul className="palette-list">
           {entries.map((e, i) => {
@@ -160,7 +218,12 @@ export function GlobalSearch() {
             return (
               <li key={e.key}>
                 {head && <div className="palette-section">{head}</div>}
-                <div className={`palette-item${i === sel ? ' sel' : ''}`} onMouseEnter={() => setSel(i)} onClick={() => go(e, false)}>
+                <div className={`palette-item${i === sel ? ' sel' : ''}`} onMouseMove={(ev) => {
+                    const pt = `${ev.clientX},${ev.clientY}`
+                    const moved = lastPt.current != null && lastPt.current !== pt
+                    lastPt.current = pt
+                    if (moved) setSel(i)
+                  }} onClick={() => go(e, false)}>
                   <div className="r-title">{e.title}</div>
                   {e.sub && <div className="r-sub">{e.sub}</div>}
                   {e.marked && (
@@ -172,8 +235,23 @@ export function GlobalSearch() {
               </li>
             )
           })}
-          {q.trim() && !entries.length && <li className="empty">Nada encontrado.</li>}
+          {q.trim() && !entries.length && <li className="empty">{searching ? 'Buscando…' : 'Nada encontrado.'}</li>}
         </ul>
+        <div className="palette-foot">
+          <span>
+            <kbd>↑</kbd>
+            <kbd>↓</kbd> escolher
+          </span>
+          <span>
+            <kbd>Enter</kbd> abrir
+          </span>
+          <span>
+            <kbd>Ctrl+Enter</kbd> projetar
+          </span>
+          <span>
+            <kbd>Esc</kbd> fechar
+          </span>
+        </div>
       </div>
     </div>
   )

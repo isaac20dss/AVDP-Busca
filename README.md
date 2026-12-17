@@ -1,7 +1,7 @@
 # AVDP Busca
 
 Passador de letras no estilo do Holyrics, com Bíblia (ACF, NVI, KJA e outras) e Mensagens (busca no estilo do The Table).
-Windows e Mac. Versão atual: **1.6.0** · Plugin para o Holyrics: **AVDP Busca Plugin 1.6.0** (Windows).
+Windows e Mac. Versão atual: **1.7.0** · Plugin para o Holyrics: **AVDP Busca Plugin 1.7.0** (Windows).
 
 > Repositório **privado**: tem as Bíblias ACF/NVI/KJA e o banco de mensagens (no Releases), que são protegidos por direito autoral. Não tornar público.
 
@@ -15,15 +15,48 @@ Abra o link acima e baixe, em **Assets** (lá embaixo), o arquivo do seu caso:
 |---|---|
 | Instalar no **Windows** pela primeira vez (programa + banco) | `AVDP-Busca-1.4.0-instalar-com-banco.zip` ([release v1.4.0](https://github.com/isaac20dss/AVDP-Busca/releases/tag/v1.4.0)) e depois atualizar |
 | Instalar no **Mac** pela primeira vez (programa + banco) | `AVDP-Busca-1.4.0-Mac-instalar-com-banco.zip` ([release v1.4.0](https://github.com/isaac20dss/AVDP-Busca/releases/tag/v1.4.0)) e depois atualizar |
-| **Atualizar** o Windows: AVDP Busca **e** Plugin de uma vez (já tem o banco) | `AVDP-Busca-1.6.0-atualizar-Windows.zip` → extrair → `ATUALIZAR.cmd` |
-| **Atualizar** só o AVDP Busca no Windows | `AVDP.Busca_1.6.0_x64-setup.exe` |
-| **Atualizar** o Mac Apple Silicon (M1, M2, M3…) | `AVDP.Busca_1.6.0_aarch64.dmg` |
-| **Atualizar** o Mac Intel | `AVDP.Busca_1.6.0_x64.dmg` |
+| **Atualizar** o Windows: AVDP Busca **e** Plugin de uma vez (já tem o banco) | `AVDP-Busca-1.7.0-atualizar-Windows.zip` → extrair → `ATUALIZAR.cmd` |
+| **Atualizar** só o AVDP Busca no Windows | `AVDP.Busca_1.7.0_x64-setup.exe` |
+| **Atualizar** o Mac Apple Silicon (M1, M2, M3…) | `AVDP.Busca_1.7.0_aarch64.dmg` |
+| **Atualizar** o Mac Intel | `AVDP.Busca_1.7.0_x64.dmg` |
 | Usar dentro do **Holyrics** (Windows), 1ª vez | `AVDP-Busca-Plugin-Holyrics-1.4.0.zip` ([release v1.4.0](https://github.com/isaac20dss/AVDP-Busca/releases/tag/v1.4.0)) e depois `ATUALIZAR.cmd` |
 | Instalar as **fontes de letra** dos temas no computador (para o Holyrics mostrar igual) | `AVDP-Busca-Fontes.zip` → extrair → `INSTALAR-FONTES.cmd` (Windows) ou `instalar-fontes.command` (Mac) |
 
 "Com banco" = instalador **+** banco de dados pronto (mensagens, Bíblias, temas, fundos). O banco que já existir no computador vai para
 uma pasta de backup (nada é apagado). Os arquivos soltos (`.exe`, `.dmg`) só trocam o programa e mantêm o banco.
+
+### Novidades da 1.7.0
+- **Visual novo da janela do operador**: painéis arredondados, abas num seletor só, F8/F9/F10/Esc como teclas de painel com o
+  nome ao lado (Fundo, Limpo, Preto, Sair), janelas de vidro escuro e o contorno vermelho no monitor que está no telão. Cores,
+  logo, telão e temas continuam iguais; a coluna da direita (Ao vivo, Prévia, temas e lista) cabe inteira na tela.
+- **Projeção mais rápida no modo Holyrics** (~105 ms do clique ao Holyrics, antes ~140–175 ms) e as fotos dos slides não ficam
+  guardadas: saem quando outra entra no ar, no Esc e ao fechar o app.
+- **Trecho mais fácil**: arrastar o mouse no texto da mensagem já escolhe o trecho (palavra inteira, pode pegar vários
+  parágrafos); a barra mostra cada slide do trecho na ordem, com duplo clique para projetar aquele slide.
+- **Livro das Eras com a página** ("pág. 91") na margem do leitor e no rodapé do telão; mensagens com "par.".
+- **Esc sem susto**: o aviso "Projeção encerrada" tem **Retomar** (volta o mesmo slide). Avisos com **Desfazer** ao tirar item
+  da lista ou trocar o tema pelo Ao vivo; perguntas que apagam têm o botão vermelho e o foco em Cancelar; editor de música,
+  texto ou tema pergunta antes de descartar o que mudou.
+- **Textos** com a mesma busca das outras abas (Ctrl+F, setas, Enter, Esc) e Ctrl+F em Letras não apaga mais a letra anterior
+  ao digitar.
+- **Busca geral (Ctrl+K) mais segura e rápida**: a referência ("jo 3 16") e as músicas aparecem na hora, sem esperar a busca
+  nas mensagens; o mouse parado não troca mais o item escolhido; e um Esc duplo para fechar a busca não encerra o telão.
+- **Trecho da mensagem vale em todo lugar**: com um trecho escolhido, a Prévia mostra o começo dele e o Enter e os botões
+  Projetar põem o trecho no ar, como na Bíblia.
+- **Importar texto colado** direto: colou, clicou em Importar (sem o passo "Adicionar texto colado").
+- **Telas pequenas** (1366×768, a partir de 1280 px): a barra de cima cabe inteira, com os nomes encolhendo para ícone e tecla.
+- Caixas de marcar e escolha de cor com o desenho do app; no máximo 2 avisos de uma vez (os de Desfazer e de erro ficam); a
+  estrela da Bíblia avisa quando guarda ou tira dos favoritos; o editor de tema testa com exemplo de letra ou de mensagem; e a
+  lista que vai e volta entre os computadores não repete o "(de PC)" no nome.
+- **Eras por página**: no livro das Eras, procurar "60" (ou "pág 60", "p60") vai para a **página 60** do livro e marca
+  todos os blocos dela como um grupo; ↑/↓ e Enter passam de página. "§60" continua sendo o bloco 60. Página de outro capítulo:
+  o leitor diz onde ela está e abre já nela. "eras 60" no Ctrl+K ou na pesquisa de Mensagens abre o capítulo certo na página.
+  Cada página começa com um fio fino e o "pág. 61" na margem; a etiqueta mostra "Eras · pág. 51–89 · 139 blocos".
+- **Acabamento**: indicador da aba que desliza, teclas do telão num painel com a luz vermelha de "no ar", janelas que entram e
+  saem com fade curto, Configurações com interruptores à direita, Ctrl+K com as teclas no rodapé, perguntas com a pergunta em
+  destaque e o detalhe discreto, avisos com um ponto de estado, teclas de atalho com cara de tecla física. Com "reduzir movimento" do
+  Windows, nada se mexe.
+- Aba **Créditos** nas Configurações.
 
 ### Novidades da 1.6.0
 - **Trecho**: botão na barra do leitor de mensagens para projetar só uma parte do texto. Clique na palavra onde o slide começa e na
@@ -40,7 +73,7 @@ uma pasta de backup (nada é apagado). Os arquivos soltos (`.exe`, `.dmg`) só t
 - **Tamanho da letra digitado**: escreva o número inteiro (ex.: 15); vale ao sair da caixa ou com Enter.
 - **Referência bíblica não se parte** entre slides ("Mat. 16:17", "Is. 54:13", "I Cor. 2:6-16").
 
-**Atualizar outro computador (Windows)**: baixe `AVDP-Busca-1.6.0-atualizar-Windows.zip`, extraia, feche Holyrics/AVDP e dê dois
+**Atualizar outro computador (Windows)**: baixe `AVDP-Busca-1.7.0-atualizar-Windows.zip`, extraia, feche Holyrics/AVDP e dê dois
 cliques em `ATUALIZAR.cmd`. Troca o AVDP Busca, o AVDP Busca Plugin e o `avdp-consulta.exe` do módulo; bancos e configurações ficam.
 
 ### Novidades da 1.4.0

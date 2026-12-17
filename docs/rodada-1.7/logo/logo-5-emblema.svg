@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Fundo ícone -->
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="#131926"/>
+  <!-- Escudo heráldico moderno -->
+  <path d="M84 74 L428 74 L428 242 C428 346 354 416 256 456 C158 416 84 346 84 242 Z"
+        fill="#1a294a" stroke="#edb340" stroke-width="26" stroke-linejoin="round"/>
+  <!-- Asas simétricas esculpidas (2 camadas limpas por lado) -->
+  <!-- Asa esquerda -->
+  <path d="M114 134 L224 166 L214 198 L128 180 Z" fill="#f7f4ec"/>
+  <path d="M134 198 L214 212 L204 240 L148 230 Z" fill="#f7f4ec" opacity="0.88"/>
+  <!-- Asa direita -->
+  <path d="M398 134 L288 166 L298 198 L384 180 Z" fill="#f7f4ec"/>
+  <path d="M378 198 L298 212 L308 240 L364 230 Z" fill="#f7f4ec" opacity="0.88"/>
+  <!-- Cabeça da águia coroando o centro superior -->
+  <path d="M230 168 C230 130 250 112 276 116 L276 168 Z" fill="#f7f4ec"/>
+  <!-- Bico adunco dourado -->
+  <path d="M272 118 C294 120 308 134 308 152 C296 146 284 146 272 152 Z" fill="#edb340"/>
+  <!-- Lupa central (coração do emblema) -->
+  <line x1="296" y1="316" x2="360" y2="380" stroke="#edb340" stroke-width="34" stroke-linecap="round"/>
+  <circle cx="246" cy="266" r="68" fill="#0f1a33" stroke="#edb340" stroke-width="26"/>
+  <!-- Mira / brilho óptico -->
+  <circle cx="246" cy="266" r="20" fill="#5291ff"/>
+  <path d="M210 240 C220 226 236 218 252 218" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" opacity="0.55"/>
+</svg>

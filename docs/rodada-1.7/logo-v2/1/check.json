@@ -1,0 +1,56 @@
+{
+ "direction": "Olhar de \u00c3\u00a1guia",
+ "checks": [
+  {
+   "check": "stroke at 16 px",
+   "value": "1.91 px",
+   "pass_at": ">= 1.5 px",
+   "ok": true
+  },
+  {
+   "check": "counters at 16 px",
+   "value": "1 of 1",
+   "pass_at": "same as at 512 px",
+   "ok": true
+  },
+  {
+   "check": "ink on paper",
+   "value": "16.17:1",
+   "pass_at": ">= 4.5:1",
+   "ok": true
+  },
+  {
+   "check": "accent against paper or ink",
+   "value": "8.01:1",
+   "pass_at": ">= 3:1",
+   "ok": true
+  },
+  {
+   "check": "nearest reference",
+   "value": "0.332",
+   "pass_at": "< 0.856",
+   "ok": true
+  }
+ ],
+ "nearest": [
+  {
+   "score": 0.332,
+   "ref": "refs/arena\\logotype-logomark\\32404294.jpg"
+  },
+  {
+   "score": 0.1685,
+   "ref": "refs/arena\\logotype-logomark\\43496809.png"
+  },
+  {
+   "score": 0.1375,
+   "ref": "refs/arena\\logotype-logomark\\32404301.jpg"
+  }
+ ],
+ "ink_share_by_size": {
+  "16": 0.3966,
+  "32": 0.3942,
+  "64": 0.3964,
+  "512": 0.3962
+ },
+ "ok": true
+}

@@ -102,19 +102,38 @@ fn numbered_name(path: &str) -> Option<(u32, String)> {
 }
 
 /// Capítulo do livro das Eras: cada linha é um bloco. As linhas numeradas "91-1  texto" (página-parágrafo
-/// do livro) perdem o número; títulos ("O MENSAGEIRO") e versículos citados ficam como blocos próprios.
-pub fn parse_eras(text: &str) -> Vec<(u32, String)> {
-    static NUM: Lazy<Regex> = Lazy::new(|| Regex::new(r"^\s*\d{1,3}-\d{1,2}\s+").unwrap());
-    text.lines()
-        .map(|l| squash_spaces(&NUM.replace(l, "")))
-        .filter(|l| !l.is_empty())
-        .enumerate()
-        .map(|(i, t)| (i as u32 + 1, t))
-        .collect()
+/// do livro) perdem o número, mas a página (91) fica guardada; títulos ("O MENSAGEIRO") e versículos citados
+/// ficam como blocos próprios e herdam a página da linha numerada anterior (antes da 1ª, a da seguinte).
+/// Devolve os blocos (nº em sequência, texto) e a página de cada um (0 = o capítulo não tem nenhuma).
+pub fn parse_eras(text: &str) -> (Vec<(u32, String)>, Vec<u32>) {
+    static NUM: Lazy<Regex> = Lazy::new(|| Regex::new(r"^\s*(\d{1,3})-\d{1,2}\s+").unwrap());
+    let mut paras = vec![];
+    let mut pages: Vec<Option<u32>> = vec![];
+    for l in text.lines() {
+        let page = NUM.captures(l).and_then(|c| c[1].parse().ok());
+        let t = squash_spaces(&NUM.replace(l, ""));
+        if t.is_empty() {
+            continue;
+        }
+        paras.push((paras.len() as u32 + 1, t));
+        pages.push(page);
+    }
+    let first = pages.iter().flatten().next().copied().unwrap_or(0);
+    let mut cur = first;
+    let pages = pages
+        .into_iter()
+        .map(|p| {
+            if let Some(p) = p {
+                cur = p;
+            }
+            cur
+        })
+        .collect();
+    (paras, pages)
 }
 
 /// Grava o capítulo `n` do livro das Eras no grupo dele (código "ERAS-05"), criando se faltar.
-fn save_eras_chapter(conn: &mut Connection, n: u32, title: &str, paragraphs: Vec<(u32, String)>) -> Result<()> {
+fn save_eras_chapter(conn: &mut Connection, n: u32, title: &str, paragraphs: Vec<(u32, String)>, pages: &[u32]) -> Result<()> {
     let suffix = format!("ERAS{n:02}");
     let tx = conn.transaction()?;
     let gid: Option<i64> = tx
@@ -130,7 +149,7 @@ fn save_eras_chapter(conn: &mut Connection, n: u32, title: &str, paragraphs: Vec
             tx.last_insert_rowid()
         }
     };
-    messages::save_into_group(
+    let vid = messages::save_into_group(
         &tx,
         gid,
         &NewVariant {
@@ -147,6 +166,15 @@ fn save_eras_chapter(conn: &mut Connection, n: u32, title: &str, paragraphs: Vec
             paragraphs,
         },
     )?;
+    // reimportar o zip põe a página nos capítulos já gravados (mesma tradução, sem duplicar); editado pelo operador
+    // fica como está (o texto dele não foi trocado, a ordem pode não bater)
+    let edited: i64 = tx.query_row("SELECT edited FROM msg_variants WHERE id=?1", [vid], |r| r.get(0))?;
+    if edited == 0 {
+        let mut st = tx.prepare_cached("UPDATE msg_paragraphs SET page=?1 WHERE variant_id=?2 AND seq=?3")?;
+        for (i, p) in pages.iter().enumerate() {
+            st.execute(params![p, vid, i as i64])?;
+        }
+    }
     tx.commit()?;
     Ok(())
 }
@@ -205,13 +233,13 @@ pub fn import(conn: &mut Connection, files: &[TxtFile]) -> Result<BooksReport> {
             continue;
         };
         if dir.contains("eras da igreja") {
-            let paras = parse_eras(&f.text);
+            let (paras, pages) = parse_eras(&f.text);
             if paras.is_empty() {
                 rep.ignored.push(f.path.clone());
                 continue;
             }
             rep.eras_paragraphs += paras.len();
-            save_eras_chapter(conn, n, &title, paras)?;
+            save_eras_chapter(conn, n, &title, paras, &pages)?;
             rep.eras_chapters += 1;
         } else if dir.contains("selos") && (1..=10).contains(&n) {
             if save_selo(conn, SELOS[n as usize - 1], &title, format!("selos-{n:02}"), &f.text)? {
@@ -233,11 +261,41 @@ mod tests {
     #[test]
     fn eras_lines() {
         let t = "     91-1  “E ao anjo da igreja que está em Esmirna, escreve:\nEu sei as tuas obras.\nINTRODUÇÃO\t\n            91-2  A fim de relembrar, eu quero.\n\n";
-        let p = parse_eras(t);
+        let (p, pages) = parse_eras(t);
         assert_eq!(p.len(), 4);
         assert_eq!(p[0], (1, "“E ao anjo da igreja que está em Esmirna, escreve:".to_string()));
         assert_eq!(p[2].1, "INTRODUÇÃO");
         assert_eq!(p[3], (4, "A fim de relembrar, eu quero.".to_string()));
+        // a linha numerada dá a página; versículo e título herdam a anterior
+        assert_eq!(pages, vec![91, 91, 91, 91]);
+    }
+
+    #[test]
+    fn eras_pages() {
+        // título antes da 1ª linha numerada herda a seguinte; página nova vale daí em diante
+        let t = "O MENSAGEIRO\n  91-1  Primeiro.\nApocalipse 2:8\n  92-1  Outra página.\nTÍTULO\n  92-2  Mais.\n";
+        let (p, pages) = parse_eras(t);
+        assert_eq!(p.len(), 6);
+        assert_eq!(p.iter().map(|x| x.0).collect::<Vec<_>>(), vec![1, 2, 3, 4, 5, 6]);
+        assert_eq!(pages, vec![91, 91, 91, 92, 92, 92]);
+        // capítulo sem nenhuma linha numerada: página 0 (o app não mostra número)
+        assert_eq!(parse_eras("TÍTULO\nTexto solto.\n").1, vec![0, 0]);
+    }
+
+    #[test]
+    fn eras_reimport_puts_pages_without_duplicating() {
+        let mut c = Connection::open_in_memory().unwrap();
+        crate::db::migrate(&c).unwrap();
+        let (p, _) = parse_eras("  91-1  Um.\n  92-1  Dois.\n");
+        save_eras_chapter(&mut c, 3, "Capítulo", p.clone(), &[0, 0]).unwrap();
+        let (p2, pg) = parse_eras("  91-1  Um.\n  92-1  Dois.\n");
+        save_eras_chapter(&mut c, 3, "Capítulo", p2, &pg).unwrap();
+        let n: i64 = c.query_row("SELECT count(*) FROM msg_variants WHERE source='livro'", [], |r| r.get(0)).unwrap();
+        assert_eq!(n, 1);
+        let vid: i64 = c.query_row("SELECT id FROM msg_variants WHERE source='livro'", [], |r| r.get(0)).unwrap();
+        let ps = crate::messages::paragraphs(&c, vid).unwrap();
+        assert_eq!(ps.iter().map(|x| (x.num, x.page)).collect::<Vec<_>>(), vec![(1, 91), (2, 92)]);
+        assert_eq!(crate::messages::stats(&c).unwrap().book_no_page, 0);
     }
 
     #[test]

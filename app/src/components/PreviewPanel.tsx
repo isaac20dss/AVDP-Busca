@@ -5,6 +5,7 @@ import { keysFor, prettyCombo } from '../lib/hotkeys'
 import { projectPreview } from '../lib/open'
 import { parseTheme } from '../lib/theme'
 import { selectionItem, useBible } from '../state/bible'
+import { useMsg } from '../state/msg'
 import { displaySlide, useApp } from '../store'
 import { Icon } from './icons'
 import { SlideRender } from './SlideRender'
@@ -13,6 +14,7 @@ import { useShallow } from 'zustand/react/shallow'
 export function PreviewPanel() {
   const { item, cursor, setCursor, live, liveIndex, settings, themes, tab } = useApp(useShallow((s) => ({ item: s.item, cursor: s.cursor, setCursor: s.setCursor, live: s.live, liveIndex: s.liveIndex, settings: s.settings, themes: s.themes, tab: s.tab })))
   const sel = useBible((s) => s.sel)
+  const msgTrecho = useMsg((s) => s.trecho)
   const kind = item?.kind ?? 'song'
   const themeId = item?.themeId ?? settings.themeByKind[kind] ?? themes[0]?.id
   const theme = useMemo(() => parseTheme(themes.find((t) => t.id === themeId) ?? themes[0]), [themes, themeId])
@@ -23,7 +25,9 @@ export function PreviewPanel() {
   // versículo do cursor no capítulo
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const range = useMemo(() => (isRange && settings.bibleOnlyRef ? selectionItem() : null), [isRange, sel, item, settings])
-  const shown = range ? displaySlide(range, range.slides[0] ?? null, settings) : displaySlide(item, slide, settings)
+  // Mensagens com trecho escolhido: a prévia é o começo do trecho, que é o que o Enter põe no ar
+  const trecho = tab === 'mensagens' && kind === 'message' ? msgTrecho : null
+  const shown = range ? displaySlide(range, range.slides[0] ?? null, settings) : trecho ? displaySlide(trecho, trecho.slides[0] ?? null, settings) : displaySlide(item, slide, settings)
   const enter = prettyCombo(keysFor('projectSelected', settings.hotkeys)[0] ?? 'Enter')
   const move = (d: number) => item && setCursor(Math.max(0, Math.min(cursor + d, item.slides.length - 1)))
 
@@ -33,7 +37,7 @@ export function PreviewPanel() {
         <span className="preview-dot" /> Prévia
         {item && (
           <span className="live-what" title={item.title}>
-            {isRange ? `${sel.length} versículos escolhidos` : `${item.title} · ${slide?.label ?? ''} (${cursor + 1}/${item.slides.length})`}
+            {isRange ? `${sel.length} versículos escolhidos` : trecho ? `Trecho · ${trecho.slides.length} slide${trecho.slides.length === 1 ? '' : 's'}` : `${item.title} · ${slide?.label ?? ''} (${cursor + 1}/${item.slides.length})`}
           </span>
         )}
       </div>

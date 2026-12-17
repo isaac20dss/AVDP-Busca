@@ -138,6 +138,8 @@ export const useBible = create<BibleStore>((set, get) => ({
       next = Array.from({ length: b - a + 1 }, (_, i) => a + i)
     } else next = base.includes(verse) ? base.filter((v) => v !== verse) : [...base, verse]
     next = next.filter((v) => get().verses.some((x) => x.verse === v)).sort((a, b) => a - b)
+    // um trecho novo conta para a dica de como escolher (some no 3º)
+    if (next.length > 1 && sel.length < 2 && app.settings.tipTrechoBible < 3) app.saveSettings({ tipTrechoBible: app.settings.tipTrechoBible + 1 })
     set({ sel: next.length > 1 ? next : [], anchor: mode === 'toggle' ? verse : anchor ?? verse })
     const item = chapterItem()
     const idx = item ? slideIndexOfVerse(item, next.length === 1 ? next[0] : verse) : -1
@@ -338,10 +340,13 @@ export function continuation(item: Item, delta: number): { chapter: Item; index:
   return index >= 0 ? { chapter, index } : null
 }
 
-// → no fim de um trecho segue no versículo seguinte do capítulo (← antes do começo volta ao anterior)
+// → no fim de um trecho segue no versículo seguinte do capítulo (← antes do começo volta ao anterior). Com o trecho
+// ainda escolhido, o 1º toque só avisa (Fim do trecho · → de novo continua); depois do "Limpar", segue no 1º toque.
 onStepPastEdge((item, delta) => {
   const c = continuation(item, delta)
   if (!c) return false
+  const chosen = useBible.getState().sel.join() === (item.ref.verses as number[]).join()
+  if (chosen && !useApp.getState().armEdge(item, delta)) return true
   useBible.setState({ sel: [], anchor: null })
   const app = useApp.getState()
   app.openItem(c.chapter, c.index)

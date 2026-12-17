@@ -22,6 +22,10 @@ body,
   height: 100%;
   margin: 0;
 }
+/* a janela do operador nunca rola inteira (a barra de cima não pode sumir); cada painel rola por dentro */
+body {
+  overflow: hidden;
+}
 
 body {
   background: var(--bg);
@@ -172,6 +176,8 @@ html.projection body {
 }
 .pane.right {
   border-left: 1px solid var(--border);
+  /* janela baixa: a coluna rola por dentro e a lista guarda um mínimo (nunca empurra a janela inteira) */
+  overflow-y: auto;
 }
 
 /* ---------- controles ---------- */
@@ -221,6 +227,19 @@ button.danger:hover:not(:disabled) {
   background: #5a2328;
   border-color: #8b2e35;
 }
+/* botão que apaga, na pergunta de confirmação (Confirm.tsx) */
+button.danger.solid {
+  background: #a8333a;
+  border-color: #a8333a;
+  color: #fff;
+}
+button.danger.solid:hover:not(:disabled) {
+  background: var(--live);
+  border-color: var(--live);
+}
+.icon-btn.danger:hover:not(:disabled) {
+  color: #ff8a8f;
+}
 .icon-btn {
   padding: 5px;
   background: transparent;
@@ -257,6 +276,28 @@ input[type='color'] {
   padding: 2px;
   height: 32px;
   width: 64px;
+}
+/* texto selecionado na cor de destaque do app (não o azul do sistema) */
+::selection {
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: #fff;
+}
+/* autopreenchimento do navegador: mesmo fundo e texto dos campos (sem o fundo claro do WebView) */
+input:-webkit-autofill,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px #1a1b1e inset;
+  -webkit-text-fill-color: var(--text);
+  caret-color: var(--text);
+}
+/* número sem setinhas: digita ou usa ↑/↓ do teclado */
+input[type='number'] {
+  appearance: textfield;
+}
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 kbd {
   font-family: inherit;
@@ -402,7 +443,7 @@ mark {
   flex: none;
 }
 .brand {
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
   letter-spacing: 0.01em;
   display: flex;
@@ -446,8 +487,19 @@ mark {
   background: #202125;
   overflow: hidden;
 }
+.global-search kbd,
+.global-search svg {
+  flex: none;
+}
 .global-search kbd {
   margin-left: auto;
+}
+/* barra cheia: o convite encurta com reticências, a tecla fica sempre à vista */
+.gs-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .live-controls {
   display: flex;
@@ -847,10 +899,8 @@ input.search.big {
   background: #7da834 !important;
 }
 .grid-title {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   margin: 12px 0 5px;
 }
 .num-grid {
@@ -894,9 +944,8 @@ input.search.big {
   display: grid;
   grid-template-columns: 34px repeat(var(--cols, 1), 1fr);
   gap: 12px;
-  font-size: 11px;
-  color: #9ec1ff;
-  text-transform: uppercase;
+  font-size: 12px;
+  color: var(--muted);
   padding: 0 10px 4px;
 }
 .cols-2 .verse-cols-head {
@@ -937,7 +986,7 @@ input.search.big {
 }
 .vnum {
   color: var(--muted);
-  font-weight: 700;
+  font-weight: 600;
   text-align: right;
   font-size: 13px;
   padding-top: 3px;
@@ -1045,7 +1094,7 @@ input.search.big {
   box-shadow: 0 0 0 2px rgba(229, 72, 77, 0.3);
 }
 .slide-card.title .slide-text {
-  font-weight: 700;
+  font-weight: 600;
 }
 .slide-label {
   position: absolute;
@@ -1143,9 +1192,17 @@ input.search.big {
 .pnum {
   color: var(--muted);
   text-align: right;
-  font-weight: 700;
+  font-weight: 600;
   font-size: 13px;
   padding-top: 4px;
+}
+.pnum.page {
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.warn-line {
+  color: #f0b545;
 }
 .para.focus {
   background: var(--accent-soft);
@@ -1166,10 +1223,8 @@ input.search.big {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-weight: 700;
+  font-weight: 500;
   font-size: 11.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--muted);
 }
 .live-dot {
@@ -1181,7 +1236,7 @@ input.search.big {
 }
 .live-dot.on {
   background: var(--live);
-  box-shadow: 0 0 8px var(--live);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--live) 28%, transparent);
 }
 .live-what {
   margin-left: auto;
@@ -1210,7 +1265,7 @@ input.search.big {
   font-size: 10px;
   padding: 1px 6px;
   border-radius: 3px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .live-nav {
   display: flex;
@@ -1227,9 +1282,8 @@ input.search.big {
   min-width: 0;
 }
 .next-preview span {
-  font-size: 10px;
+  font-size: 11.5px;
   color: var(--muted);
-  text-transform: uppercase;
 }
 .next-text {
   font-size: 12px;
@@ -1241,22 +1295,31 @@ input.search.big {
   display: flex;
   align-items: center;
   gap: 6px;
+  /* longe das setas de slide: clique errado ali não troca o tema */
   margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
   color: var(--muted);
 }
 .theme-row select {
   flex: 1;
 }
 .theme-strip {
-  display: flex;
+  /* uma linha só (a coluna da direita é justa), com 6 miniaturas inteiras: a rolagem para numa miniatura, nunca no meio */
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 5 * 6px) / 6);
   gap: 6px;
-  overflow-x: auto;
   margin-top: 8px;
   padding-bottom: 4px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+.theme-strip > * {
+  scroll-snap-align: start;
 }
 .theme-thumb {
-  width: 62px;
-  flex: none;
+  min-width: 0;
   padding: 0;
   border: 2px solid transparent;
   border-radius: 5px;
@@ -1275,7 +1338,7 @@ input.search.big {
   flex: 1;
   display: flex;
   flex-direction: column;
-  min-height: 0;
+  min-height: 150px;
 }
 .playlist-head {
   display: flex;
@@ -1359,6 +1422,29 @@ input.search.big {
 .modal.wide {
   width: min(1200px, 96vw);
   height: 86vh;
+}
+.modal-back {
+  animation: fadein 0.12s ease-out;
+}
+.modal {
+  animation: modal-in 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+}
+.settings-body {
+  animation: fadein 0.1s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal-back,
+  .modal,
+  .settings-body,
+  .toast {
+    animation: none;
+  }
 }
 .modal-head {
   display: flex;
@@ -1555,9 +1641,154 @@ label.grow {
   background: transparent;
   border-color: transparent;
 }
+.settings-nav button svg {
+  color: var(--muted);
+}
+.settings-nav button.on svg {
+  color: var(--text);
+}
+/* Sobre e Créditos: embaixo, mais discretos (não são o trabalho do culto) */
+.settings-nav button.meta {
+  color: var(--muted);
+  font-size: 13px;
+}
+.settings-nav button:not(.meta) + button.meta {
+  margin-top: auto;
+}
+.settings-search {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  margin-bottom: 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.18);
+  color: var(--muted);
+}
+.settings-search:focus-within {
+  border-color: var(--accent);
+}
+.settings-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 7px 0;
+  outline: none;
+}
+/* o "x" nativo do campo de busca vem branco do Windows: Esc limpa (o campo diz isso no title) */
+.settings-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.settings-body.searching .form h3 {
+  margin-top: 10px;
+  padding-top: 0;
+  border-top: 0;
+}
+.settings-body [hidden] {
+  display: none !important;
+}
+.settings-group + .settings-group {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.settings-group-title {
+  margin: 0 0 8px;
+  padding: 2px 0;
+  background: none;
+  border: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.settings-group-title:hover {
+  color: var(--accent);
+}
+.settings-none {
+  padding: 24px 0;
+}
 .settings-nav button.on {
   background: var(--accent-soft);
   border-color: var(--accent);
+}
+/* ---------- créditos (isaac.dss): discreto, a marca do AVDP lidera ---------- */
+.credits-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 36px 16px 32px;
+}
+.credits-lockup {
+  height: 84px;
+  max-width: 100%;
+  width: auto;
+  color: var(--text);
+  margin-bottom: 14px;
+}
+.credits-hero h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+.credits-hero p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.credits-ig {
+  margin-top: 10px;
+  padding: 8px 16px;
+  font-size: 15px;
+  font-weight: 600;
+  border-color: var(--accent);
+  gap: 8px;
+}
+.credits-ig:hover {
+  background: var(--accent-soft);
+}
+.credits-mark {
+  height: 15px;
+  width: auto;
+}
+/* terceiros: menor e discreto, embaixo */
+.form h3.credits-third-title {
+  color: var(--muted);
+  font-size: 11px;
+}
+.credits-third h4 {
+  margin: 6px 0 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.credits-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.credits-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  font-size: 11.5px;
+  color: #c4c5ca;
+}
+.credits-list span {
+  color: var(--muted);
+}
+.credits-list small {
+  margin-left: auto;
+  color: var(--muted);
 }
 .settings-body {
   overflow: auto;
@@ -1570,14 +1801,17 @@ label.grow {
   gap: 8px;
 }
 .form h3 {
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #9ec1ff;
-  margin: 14px 0 2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  margin: 18px 0 2px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
 }
 .form h3:first-child {
   margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
 }
 .form .frow input[type='number'] {
   width: 84px;
@@ -1702,10 +1936,8 @@ label.grow {
   overflow: auto;
 }
 .palette-section {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #9ec1ff;
+  font-size: 12px;
+  color: var(--muted);
   padding: 8px 8px 3px;
 }
 .palette-item {
@@ -1769,13 +2001,73 @@ label.grow {
   align-items: center;
 }
 .toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   background: #2e3036;
   border: 1px solid #4a4c53;
-  padding: 8px 14px;
+  padding: 6px 6px 6px 14px;
   border-radius: 8px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   font-size: 13px;
   max-width: 620px;
+}
+/* pergunta do app (Confirm.tsx): acima de qualquer janela, curta, verbo no botão */
+.ask-back {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.5);
+  animation: fadein 0.1s ease-out;
+}
+.ask {
+  width: min(440px, 92vw);
+  padding: 18px 18px 14px;
+  background: var(--panel);
+  border: 1px solid #3d3f46;
+  border-radius: 10px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: modal-in 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ask p {
+  margin: 0;
+  white-space: pre-line;
+  line-height: 1.45;
+}
+.ask-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ask-back,
+  .ask {
+    animation: none;
+  }
+}
+.toast {
+  animation: toast-in 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+button.toast-action {
+  color: #8fb6f5;
+  border-color: #4a5f86;
+  background: transparent;
+  white-space: nowrap;
+}
+.toast-x {
+  color: var(--muted);
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 .toast.ok {
   border-color: var(--ok);
@@ -1853,7 +2145,7 @@ label.chip-check,
   font-size: 10.5px;
   padding: 1px 6px;
   border-radius: 3px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .find-bar {
   display: flex;
@@ -1923,10 +2215,8 @@ label.chip-check,
   padding: 4px 8px;
 }
 .media-folder {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #9ec1ff;
+  font-size: 12px;
+  color: var(--muted);
   margin: 8px 0 4px;
 }
 .media-line {
@@ -2069,7 +2359,7 @@ label.chip-check,
 }
 .st-title {
   color: #fff;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2078,14 +2368,14 @@ label.chip-check,
 .st-blank {
   background: var(--live);
   color: #fff;
-  font-weight: 700;
+  font-weight: 600;
   padding: 0 0.6em;
   border-radius: 0.3em;
 }
 .st-clock {
   margin-left: auto;
   font-size: 5vh;
-  font-weight: 700;
+  font-weight: 600;
   color: #fff;
   font-variant-numeric: tabular-nums;
 }
@@ -2235,7 +2525,7 @@ label.chip-check,
   font-size: 10px;
   padding: 1px 6px;
   border-radius: 3px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .preview-go {
   flex: 1;
@@ -2374,6 +2664,1807 @@ label.chip-check,
   box-shadow: none;
   background: none;
 }
+/* prévia do que vai ser passado: o texto de cada slide do trecho, na ordem (duplo clique projeta aquele) */
+.trecho-slides {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  max-height: 34vh;
+  overflow-y: auto;
+}
+.trecho-slides li {
+  display: flex;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--text);
+  line-height: 1.35;
+  cursor: default;
+}
+.trecho-slides li.on-air {
+  box-shadow: inset 3px 0 0 var(--live);
+}
+.trecho-slides .n {
+  flex: none;
+  min-width: 1.6em;
+  color: #f0b545;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
 .reader-body.picking .para {
   cursor: text;
+}
+
+/* rótulo curto nos cortes de tela (F8 Fundo…); some em tela estreita, fica a tecla */
+.bl-label {
+  font-size: 12px;
+}
+@media (max-width: 1180px) {
+  .bl-label {
+    display: none;
+  }
+}
+/* excluir lista longe do enviar ao Holyrics: um traço separa */
+.pl-gap {
+  flex: none;
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: var(--border);
+}
+/* aviso "N traduções: escolha" em linha, ao lado do botão de escolher */
+.choice-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #f0b545;
+}
+
+/* ========== reforma 5b (rodada 1.7): régie noturna ==========
+   Direção: o operador passa letras, Bíblia e Mensagens no telão durante o culto, ao vivo.
+   Caráter: firme, silencioso, pronto. Mundo: cabine de som à noite (monitores, teclas físicas, luz de "no ar").
+   Momentos: os dois monitores (Ao vivo e Prévia) e a grade de livros da Bíblia. Assinatura: o fio vermelho
+   de "no ar" no monitor e no que está no telão.
+   Paleta igual (os tokens do :root no topo); aqui só tons tirados deles. O telão e os temas (.stage*, .projection*)
+   não são tocados. Para desfazer: apague este bloco até o fim do arquivo, ou copie de volta
+   docs/rodada-1.7/reforma-5b/antes/src/styles.css. */
+:root {
+  --chrome: #16171a; /* já era o fundo da barra de cima */
+  --field: #1a1b1e; /* já era o fundo dos campos */
+  --text-2: #cfcfd3;
+  --line: color-mix(in srgb, var(--text) 8%, transparent);
+  --line-2: color-mix(in srgb, var(--text) 14%, transparent);
+  --line-3: color-mix(in srgb, var(--text) 22%, transparent);
+  --hover: color-mix(in srgb, var(--text) 6%, transparent);
+  --raise: color-mix(in srgb, var(--text) 8%, var(--panel));
+  --raise-2: color-mix(in srgb, var(--text) 12%, var(--panel));
+  --glass: color-mix(in srgb, var(--panel) 84%, transparent);
+  --r-sm: 6px;
+  --r: 8px;
+  --r-lg: 12px;
+  --r-xl: 16px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* moldura: três painéis arredondados soltos sobre o fundo da cabine */
+.app {
+  background: var(--chrome);
+}
+.workspace {
+  /* coluna da direita um pouco mais estreita: os dois monitores, a fila de temas e a lista cabem em 1080 px a 125% */
+  grid-template-columns: minmax(300px, 340px) minmax(380px, 1fr) minmax(
+      320px,
+      360px
+    );
+  gap: 6px;
+  padding: 0 6px 6px;
+}
+.pane,
+.pane.left,
+.pane.right {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+.pane.center > *:first-child {
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+}
+.panel-head,
+.panel-foot,
+.center-head,
+.subtabs.top,
+.playlist-head,
+.live-panel,
+.modal-head,
+.modal-foot {
+  border-color: var(--line);
+}
+
+/* controles */
+button,
+.button {
+  background: var(--raise);
+  border-color: var(--line-2);
+  border-radius: var(--r);
+  transition:
+    background 0.12s var(--ease),
+    border-color 0.12s var(--ease),
+    color 0.12s var(--ease),
+    transform 0.1s var(--ease);
+}
+button:hover:not(:disabled),
+.button:hover {
+  background: var(--raise-2);
+  border-color: var(--line-3);
+}
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+button.primary {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
+}
+button.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 88%, #fff);
+  border-color: color-mix(in srgb, var(--accent) 88%, #fff);
+}
+.icon-btn {
+  border-radius: var(--r-sm);
+}
+.icon-btn:hover:not(:disabled) {
+  background: var(--hover);
+  border-color: transparent;
+}
+input,
+select,
+textarea {
+  background: var(--field);
+  border-color: var(--line-2);
+  border-radius: var(--r);
+  transition: border-color 0.12s var(--ease);
+}
+input:hover:not(:focus):not([type="checkbox"]):not([type="radio"]),
+select:hover:not(:focus),
+textarea:hover:not(:focus) {
+  border-color: var(--line-3);
+}
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+}
+kbd {
+  background: var(--field);
+  border-color: var(--line-3);
+  border-radius: 5px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+}
+.seg {
+  border-color: var(--line-2);
+  border-radius: var(--r);
+  background: var(--field);
+  padding: 2px;
+  gap: 2px;
+}
+.seg button {
+  border-radius: var(--r-sm);
+}
+.seg button + button {
+  border-left: 0;
+}
+.seg button:not(.on):hover:not(:disabled) {
+  background: var(--hover);
+}
+.badge {
+  background: var(--raise-2);
+  color: var(--text-2);
+}
+.banner {
+  border-radius: var(--r);
+}
+.chip {
+  border-radius: 999px;
+}
+
+/* barra de cima: abas como um seletor só; as teclas do telão como um painel de teclas */
+.topbar {
+  border-bottom: 0;
+  background: transparent;
+  height: 48px;
+  padding: 0 8px 0 12px;
+  gap: 10px;
+}
+.brand {
+  font-weight: 600;
+}
+.tabs {
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 4px;
+  gap: 2px;
+}
+.tabs button {
+  border-radius: var(--r-sm);
+  padding: 4px 12px;
+  color: var(--muted);
+}
+.tabs button:hover:not(.on):not(:disabled) {
+  background: var(--hover);
+  color: var(--text);
+}
+.tabs button.on {
+  background: var(--raise-2);
+  color: var(--text);
+  box-shadow:
+    inset 0 0 0 1px var(--line-2),
+    0 1px 2px rgb(0 0 0 / 0.35);
+}
+.tabs button.on svg {
+  color: var(--accent);
+}
+.global-search {
+  background: var(--field);
+  border-color: var(--line);
+  height: 34px;
+}
+.global-search:hover {
+  background: var(--field);
+  border-color: var(--line-3);
+}
+.live-controls {
+  gap: 4px;
+}
+.live-controls .blank-btn {
+  background: var(--field);
+  border-color: var(--line);
+}
+.live-controls .blank-btn:hover:not(:disabled) {
+  background: var(--raise);
+  border-color: var(--line-3);
+}
+.live-controls .blank-btn.on {
+  background: var(--live);
+  border-color: var(--live);
+  color: #fff;
+}
+.live-controls .blank-btn.on kbd {
+  background: rgb(0 0 0 / 0.25);
+  border-color: rgb(255 255 255 / 0.35);
+  color: #fff;
+}
+
+/* listas da esquerda */
+.result-list li,
+.verse-row,
+.para {
+  border-radius: var(--r);
+}
+.result-list li:hover,
+.verse-row:hover,
+.para:hover,
+.playlist-items li:hover {
+  background: var(--hover);
+}
+.result-list li.sel {
+  background: var(--raise);
+  border-left-color: var(--line-3);
+}
+.subtabs button {
+  color: var(--muted);
+}
+.subtabs button:hover:not(.on):not(:disabled) {
+  background: transparent;
+  color: var(--text);
+}
+.subtabs button.on {
+  color: var(--text);
+}
+.grid-title {
+  margin: 14px 0 6px;
+}
+
+/* centro */
+.center-head {
+  padding: 10px 14px;
+}
+.center-title h1 {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.slide-card {
+  border-width: 1px;
+  border-color: var(--line-2);
+  border-radius: 10px;
+  transition:
+    border-color 0.12s var(--ease),
+    box-shadow 0.12s var(--ease);
+}
+.slide-card:hover {
+  border-color: var(--line-3);
+}
+.slide-card.cursor {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.slide-card.live {
+  border-color: var(--live);
+  box-shadow: inset 0 0 0 1px var(--live);
+}
+
+/* direita: dois monitores, com o rótulo em cima e o fio de "no ar" no que está no telão */
+.live-panel {
+  padding: 6px 8px 8px;
+}
+.live-head {
+  font-size: 12.5px;
+  color: var(--text-2);
+  height: 18px;
+  padding: 0 2px;
+}
+.live-what {
+  color: var(--muted);
+  font-size: 12px;
+}
+.preview-frame {
+  margin-top: 4px;
+  border-color: var(--line-2);
+  border-radius: 10px;
+}
+.live-panel:has(> .live-head .live-dot.on) > .preview-frame,
+.preview-frame.on-air {
+  border-color: var(--live);
+  box-shadow: 0 0 0 1px var(--live);
+}
+.blank-tag,
+.air-tag {
+  border-radius: 5px;
+  font-weight: 600;
+  padding: 2px 8px;
+}
+.live-nav {
+  margin-top: 4px;
+}
+.live-nav > button:not(.preview-go) {
+  padding: 0 9px;
+}
+.next-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px;
+  background: var(--field);
+  border-color: var(--line);
+  border-radius: var(--r);
+}
+.next-preview span {
+  flex: none;
+}
+.next-text {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-2);
+}
+.theme-row {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top-color: var(--line);
+}
+.theme-row select {
+  padding-block: 4px;
+}
+.theme-strip {
+  margin-top: 4px;
+}
+.theme-thumb {
+  border-radius: 7px;
+  transition: border-color 0.12s var(--ease);
+}
+.theme-thumb:hover:not(.on) {
+  border-color: var(--line-3);
+}
+.playlist {
+  min-height: 116px;
+}
+.playlist-head {
+  padding: 6px 8px;
+}
+
+/* janelas: vidro escuro sobre o app desfocado */
+.modal-back,
+.ask-back {
+  background: rgb(8 9 10 / 0.5);
+  backdrop-filter: blur(6px);
+}
+.modal,
+.ask {
+  background: var(--glass);
+  backdrop-filter: blur(24px) saturate(1.3);
+  border-color: var(--line-2);
+  border-radius: var(--r-xl);
+  box-shadow:
+    0 24px 64px rgb(0 0 0 / 0.55),
+    inset 0 1px 0 rgb(255 255 255 / 0.05);
+}
+.modal-head {
+  padding: 12px 16px;
+}
+.modal-head h2 {
+  font-weight: 600;
+}
+.modal-foot {
+  padding: 10px 16px;
+}
+.settings-nav button {
+  border-radius: var(--r);
+  color: var(--text-2);
+}
+.settings-nav button:hover:not(.on):not(:disabled) {
+  background: var(--hover);
+}
+.settings-nav button.on {
+  background: var(--raise-2);
+  border-color: var(--line-2);
+  color: var(--text);
+}
+.settings-nav button.on svg {
+  color: var(--accent);
+}
+.settings-search {
+  border-color: var(--line-2);
+  border-radius: var(--r);
+  background: var(--field);
+}
+.form h3 {
+  border-top-color: var(--line);
+}
+.toast {
+  background: color-mix(in srgb, var(--panel2) 88%, transparent);
+  backdrop-filter: blur(16px) saturate(1.3);
+  border-color: var(--line-2);
+  border-radius: 10px;
+}
+.toast.error {
+  background: color-mix(in srgb, #3a2023 90%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  .button,
+  .slide-card,
+  .theme-thumb {
+    transition: none;
+  }
+  button:active:not(:disabled) {
+    transform: none;
+  }
+}
+.playlist-items li.empty {
+  padding: 12px 8px;
+}
+
+/* ---------- crítico visual (rodada 1.7) ---------- */
+/* 1: a barra de cima cabe de 1280 px para cima; o que encolhe primeiro é o que tem title e ícone */
+@media (max-width: 1520px) {
+  .bl-label {
+    display: none;
+  }
+}
+@media (max-width: 1440px) {
+  .brand-name {
+    display: none;
+  }
+  .monitor-select {
+    max-width: 130px;
+  }
+  .center-head .tb-label {
+    display: none;
+  }
+}
+@media (max-width: 1340px) {
+  .tab-label {
+    display: none;
+  }
+  .tabs button {
+    padding: 4px 10px;
+  }
+}
+.global-search {
+  min-width: 96px;
+}
+.topbar {
+  min-width: 0;
+}
+
+/* 2: ligado continua vermelho com o mouse em cima */
+.live-controls .blank-btn.on:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--live) 88%, #fff);
+  border-color: color-mix(in srgb, var(--live) 88%, #fff);
+}
+
+/* 3: a prévia do Importar com a mesma moldura das outras colunas */
+.import-list {
+  border-color: var(--line-2);
+}
+.import-preview > .empty {
+  height: 100%;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.paste code {
+  white-space: nowrap;
+}
+
+/* 4: seletor de cor com o desenho do app (normal, passar o mouse, foco) */
+input[type="color"] {
+  width: 56px;
+  height: 30px;
+  padding: 2px;
+  cursor: pointer;
+  background: var(--field);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+}
+input[type="color"]:hover {
+  border-color: var(--line-3);
+}
+input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+input[type="color"]::-webkit-color-swatch {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+/* 4: janela que rola mostra que tem mais embaixo (some no fim da rolagem) */
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+.modal-body {
+  mask-image: linear-gradient(
+    to bottom,
+    #000 calc(100% - var(--fade-end)),
+    transparent
+  );
+}
+@supports (animation-timeline: scroll()) {
+  .modal-body {
+    animation: modal-fade-end linear both;
+    animation-timeline: scroll(self);
+  }
+}
+@keyframes modal-fade-end {
+  from {
+    --fade-end: 32px;
+  }
+  94% {
+    --fade-end: 32px;
+  }
+  to {
+    --fade-end: 0px;
+  }
+}
+.theme-editor > .form {
+  gap: 6px;
+}
+.theme-preview {
+  position: sticky;
+  top: 0;
+  align-self: start;
+}
+
+/* 5: botão do tamanho do texto */
+.form > button {
+  align-self: flex-start;
+}
+
+/* 6: o título nunca some (em janela estreita os botões secundários do centro ficam só com o ícone) */
+.center-title {
+  min-width: 160px;
+}
+
+/* 7: a lista de reprodução ganha espaço (o ícone repetido sai; o select tem aria-label) */
+.playlist-head > svg:first-child {
+  display: none;
+}
+.playlist-head .icon-btn {
+  padding: 2px;
+}
+.playlist-head select {
+  min-width: 0;
+  /* a seta do select nativo já tem espaço próprio; o texto ganha o resto */
+  padding-left: 6px;
+  padding-right: 2px;
+}
+
+/* 8: com janela aberta, os avisos sobem para o topo (não ficam sobre o rodapé da janela) */
+body:has(.modal-back, .ask-back) .toasts {
+  bottom: auto;
+  top: 12px;
+}
+
+/* 10: tecla do atalho no fim do campo de procurar na mensagem */
+.find-kbd {
+  flex: none;
+}
+
+/* 11: caminho da pasta em linha própria */
+.form > label:not(.frow) > input:not([type="checkbox"], [type="radio"], [type="color"]) {
+  width: 100%;
+}
+
+/* 12: no menu das Configurações, passar o mouse não parece aba escolhida */
+.settings-nav button:hover:not(.on):not(:disabled) {
+  border-color: transparent;
+}
+
+/* 13: texto ao lado da caixa corre como um parágrafo */
+.frow > .frow-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 14: o × de tirar tecla alinhado com as teclas */
+td.keys {
+  white-space: nowrap;
+}
+td.keys .keycap,
+td.keys .icon-btn.tiny {
+  vertical-align: middle;
+}
+td.keys .icon-btn.tiny {
+  width: 22px;
+  height: 22px;
+  margin-left: 4px;
+  justify-content: center;
+  color: var(--muted);
+}
+td.keys .icon-btn.tiny:hover:not(:disabled) {
+  color: var(--text);
+}
+
+/* 15: caixas de marcar e opções com o desenho do app, marcadas e desmarcadas */
+input[type="checkbox"],
+input[type="radio"] {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  flex: none;
+  display: inline-grid;
+  place-content: center;
+  vertical-align: middle;
+  background: var(--field);
+  border: 1px solid var(--line-3);
+  border-radius: 4px;
+  cursor: pointer;
+  transition:
+    background 0.12s var(--ease),
+    border-color 0.12s var(--ease);
+}
+input[type="radio"] {
+  border-radius: 50%;
+}
+input[type="checkbox"]::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background: #fff;
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+  transform: scale(0);
+  transition: transform 0.12s var(--ease);
+}
+input[type="radio"]::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
+  transform: scale(0);
+  transition: transform 0.12s var(--ease);
+}
+input[type="checkbox"]:checked,
+input[type="radio"]:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+input[type="checkbox"]:checked::before,
+input[type="radio"]:checked::before {
+  transform: scale(1);
+}
+input[type="checkbox"]:hover:not(:disabled):not(:checked),
+input[type="radio"]:hover:not(:disabled):not(:checked) {
+  border-color: color-mix(in srgb, var(--text) 40%, transparent);
+}
+input[type="checkbox"]:disabled,
+input[type="radio"]:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+@media (prefers-reduced-motion: reduce) {
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="checkbox"]::before,
+  input[type="radio"]::before {
+    transition: none;
+  }
+}
+
+/* janela baixa (768 px): a lista guarda menos altura para o Ao vivo e a Prévia caberem sem rolar */
+@media (max-height: 800px) {
+  .playlist {
+    min-height: 92px;
+  }
+}
+
+/* ---------- Eras por página (leitor) ---------- */
+.reader-body .para {
+  position: relative;
+  isolation: isolate;
+}
+/* fio fino onde cada página do livro começa (o "pág. 61" fica na margem) */
+.reader-body .para.page-start:not(:first-child)::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 0;
+  height: 1px;
+  background: var(--line-2);
+  pointer-events: none;
+}
+.reader-body .para.page-start .pnum.page {
+  color: var(--text);
+  opacity: 0.72;
+}
+/* página procurada: os blocos dela formam um grupo (fundo leve + trilho na margem), com fade curto */
+.reader-body .para.pg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  box-shadow: inset 2px 0 0 var(--accent);
+  border-radius: 0;
+  pointer-events: none;
+  animation: pg-in 180ms ease-out both;
+}
+.reader-body .para.pg-first::before,
+.reader-body .para.pg-one::before {
+  border-top-left-radius: var(--r);
+  border-top-right-radius: var(--r);
+}
+.reader-body .para.pg-last::before,
+.reader-body .para.pg-one::before {
+  border-bottom-left-radius: var(--r);
+  border-bottom-right-radius: var(--r);
+}
+.reader-body .para.pg-first .pnum.page,
+.reader-body .para.pg-one .pnum.page {
+  color: var(--accent);
+  opacity: 1;
+}
+.reader-body .para.pg-first,
+.reader-body .para.pg-one {
+  scroll-margin-top: 10px;
+}
+@keyframes pg-in {
+  from {
+    opacity: 0;
+  }
+}
+.find-count {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.find-where {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  white-space: nowrap;
+  animation: pg-in 160ms ease-out both;
+}
+.find-where b {
+  color: var(--text);
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reader-body .para.pg::before,
+  .find-where {
+    animation: none;
+  }
+}
+
+/* ---------- apresentável (rodada 1.7, item 5b): barra de cima, motions curtos, Configurações ----------
+   Só transform e opacity animam (cor troca com transição de 120–160 ms); movimento reduzido desliga tudo. */
+button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+/* barra de cima: mesma altura e raio; grupos navegação · busca · teclas do telão · projeção · engrenagem */
+.topbar {
+  --tb-h: 34px;
+}
+.tabs,
+.key-group {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: var(--tb-h);
+  padding: 3px;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.tabs button,
+.live-controls .key-group > .blank-btn {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: auto;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: transparent;
+}
+.tabs.has-ind button.on {
+  background: transparent;
+  box-shadow: none;
+}
+.tab-ind {
+  position: absolute;
+  left: 0;
+  top: 3px;
+  bottom: 3px;
+  width: 100px;
+  transform-origin: left center;
+  border-radius: var(--r-sm);
+  background: var(--raise-2);
+  box-shadow:
+    inset 0 0 0 1px var(--line-2),
+    0 1px 2px rgb(0 0 0 / 0.35);
+  transition: transform 180ms var(--ease);
+  pointer-events: none;
+}
+.live-controls {
+  gap: 8px;
+}
+.live-controls .key-group > .blank-btn {
+  padding: 0 9px;
+  color: var(--text-2);
+}
+.live-controls .key-group > .blank-btn:hover:not(:disabled) {
+  background: var(--hover);
+  border-color: transparent;
+  color: var(--text);
+}
+/* ligado: vermelho de "no ar", com um fio de luz (inconfundível de longe) */
+.live-controls .key-group > .blank-btn.on,
+.live-controls .key-group > .blank-btn.on:hover:not(:disabled) {
+  background: var(--live);
+  border-color: color-mix(in srgb, var(--live) 70%, #fff);
+  color: #fff;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--live) 45%, transparent);
+}
+.live-controls .key-group > .blank-btn:disabled {
+  opacity: 0.4;
+}
+.global-search,
+.monitor-select,
+.proj-btn,
+.live-controls > .icon-btn {
+  height: var(--tb-h);
+  border-radius: var(--r);
+}
+.live-controls > .icon-btn {
+  width: var(--tb-h);
+  justify-content: center;
+}
+.proj-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* janelas e menus: entram e saem com fade e escala curtos */
+.modal-host {
+  display: contents;
+}
+.palette {
+  animation: modal-in 0.14s var(--ease);
+}
+.modal-host.leaving .modal-back {
+  animation: fade-out 120ms ease-in forwards;
+  pointer-events: none;
+}
+.modal-host.leaving .modal,
+.modal-host.leaving .palette {
+  animation: modal-out 120ms ease-in forwards;
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes modal-out {
+  to {
+    opacity: 0;
+    transform: translateY(4px) scale(0.985);
+  }
+}
+.typeahead,
+.history {
+  transform-origin: top center;
+  animation: menu-in 120ms var(--ease);
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px) scale(0.99);
+  }
+}
+/* item novo na lista de reprodução e troca de aba: entrada suave, sem salto */
+.playlist-items li {
+  animation: li-in 160ms var(--ease);
+}
+.pane.left > *,
+.pane.center > * {
+  animation: fadein 120ms ease-out;
+}
+@keyframes li-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+/* Configurações, simples: indicador da aba, seções com respiro igual, liga/desliga como interruptor à direita */
+.settings-nav button {
+  position: relative;
+}
+.settings-nav button.on::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--accent);
+  animation: nav-in 160ms var(--ease);
+}
+@keyframes nav-in {
+  from {
+    opacity: 0;
+    transform: scaleY(0.4);
+  }
+}
+.settings-body {
+  animation: tab-in 140ms var(--ease);
+}
+@keyframes tab-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.settings-body .form {
+  gap: 10px;
+}
+.settings-body .form h3 {
+  margin: 20px 0 2px;
+  padding-top: 16px;
+}
+.settings-body .form h3:first-child {
+  margin-top: 0;
+  padding-top: 0;
+}
+.settings-body label.frow {
+  min-height: 30px;
+  align-items: center;
+}
+.settings-body label.frow:has(> input[type="checkbox"]:first-child) {
+  cursor: pointer;
+  padding: 2px 0;
+}
+.settings-body label.frow > input[type="checkbox"]:first-child {
+  order: 9;
+  margin-left: auto;
+  width: 30px;
+  height: 18px;
+  border-radius: 999px;
+  place-content: center start;
+  padding: 0 2px;
+}
+.settings-body label.frow > input[type="checkbox"]:first-child::before {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  clip-path: none;
+  background: var(--text-2);
+  transform: translateX(0);
+}
+.settings-body label.frow > input[type="checkbox"]:first-child:checked::before {
+  background: #fff;
+  transform: translateX(12px);
+}
+.settings-body label.frow > input[type="checkbox"]:first-child:disabled {
+  opacity: 0.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:active:not(:disabled) {
+    transform: none;
+  }
+  .tab-ind,
+  .settings-body label.frow > input[type="checkbox"]:first-child::before {
+    transition: none;
+  }
+  .palette,
+  .modal-host.leaving .modal-back,
+  .modal-host.leaving .modal,
+  .modal-host.leaving .palette,
+  .typeahead,
+  .history,
+  .playlist-items li,
+  .pane.left > *,
+  .pane.center > *,
+  .settings-nav button.on::before,
+  .settings-body {
+    animation: none;
+  }
+}
+
+/* ---------- beleza (rodada 1.7: BELEZA-JANELA.md e BELEZA-JANELAS.md, filtradas pelo GOSTOS.md) ----------
+   Vidro escuro com fio de luz em cima e sombra em camadas; números que não dançam (tabular-nums); paleta igual
+   (só tons tirados dos tokens). Telão, palco e temas não são tocados. */
+/* J1: painéis da cabine com fio de luz no topo e um pouco de volume */
+.pane,
+.pane.left,
+.pane.right {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.045),
+    0 1px 3px rgb(0 0 0 / 0.35);
+}
+/* J2: monitores Ao vivo e Prévia com moldura de tela; no ar, o fio vermelho com luz contida */
+.preview-frame {
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.05),
+    0 6px 16px rgb(0 0 0 / 0.4);
+}
+.live-panel:has(> .live-head .live-dot.on) > .preview-frame,
+.preview-frame.on-air {
+  box-shadow:
+    0 0 0 1px var(--live),
+    0 0 14px -4px color-mix(in srgb, var(--live) 45%, transparent);
+}
+/* J3: cartões de slide respondem ao mouse (sobe 1 px, sombra) */
+.slide-card {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
+  transition:
+    border-color 0.12s var(--ease),
+    box-shadow 0.14s var(--ease),
+    transform 0.12s var(--ease);
+}
+.slide-card:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.07),
+    0 6px 18px rgb(0 0 0 / 0.34);
+}
+/* J4: Ctrl+K com campo maior, item escolhido com fio de luz e rodapé com as teclas */
+.palette {
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  backdrop-filter: blur(18px) saturate(1.2);
+  border-color: var(--line-3);
+  border-radius: var(--r-xl);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 24px 60px rgb(0 0 0 / 0.55),
+    0 2px 10px rgb(0 0 0 / 0.35);
+}
+.palette-input {
+  padding: 13px 16px;
+  border-bottom-color: var(--line);
+}
+.palette-input input {
+  font-size: 15.5px;
+}
+.palette-item {
+  border-radius: 9px;
+}
+.palette-item.sel {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+.palette-foot {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  height: 32px;
+  padding: 0 16px;
+  border-top: 1px solid var(--line);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.palette-foot kbd + kbd {
+  margin-left: 2px;
+}
+/* J5: estado vazio com hierarquia (sem caixa decorativa em volta do ícone: ícone em caixa é enfeite) */
+.center-empty > p:first-of-type {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--text);
+}
+.center-empty > p.hint {
+  font-size: 12px;
+  line-height: 1.6;
+}
+/* J6: livros da Bíblia com brilho em cima; o escolhido com contorno nítido (cores do Holyrics iguais) */
+.book {
+  border-radius: 6px;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    0 1px 2px rgb(0 0 0 / 0.25);
+  transition:
+    transform 0.1s var(--ease),
+    filter 0.12s var(--ease);
+}
+.book:hover {
+  transform: translateY(-1px);
+}
+/* J7: leitor com medida de leitura em telas largas; números sem dança */
+.reader-body:not(.compare) .para p {
+  max-width: 80ch;
+}
+.pnum,
+.vnum,
+.live-what,
+.find-count,
+.result-list .code,
+.stat-grid b,
+.monitor small,
+.table td,
+.keycap {
+  font-variant-numeric: tabular-nums;
+}
+/* J8: faixa de temas: rolagem fina, tema ativo com sombra */
+.theme-strip::-webkit-scrollbar {
+  height: 6px;
+}
+.theme-thumb {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+.theme-thumb.on {
+  box-shadow: 0 4px 10px rgb(0 0 0 / 0.38);
+}
+/* J9: lista de mensagens: selos de tradução mais leves, linha escolhida com fio de acento */
+.result-list .badge {
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--field);
+  border: 1px solid var(--line);
+  color: var(--text-2);
+}
+.result-list li.sel {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+/* J10: trecho em âmbar translúcido (lê melhor que o marrom fechado) */
+.banner.trecho-bar {
+  background: color-mix(in srgb, #f0b545 9%, var(--panel2));
+  border: 1px solid color-mix(in srgb, #f0b545 28%, transparent);
+  border-radius: 10px;
+}
+.para .trecho {
+  background: rgb(240 181 69 / 0.18);
+  box-shadow: inset 0 -1px 0 rgb(240 181 69 / 0.6);
+}
+/* J11: boas-vindas com a logo do app no título e cada passo como uma linha-cartão */
+.modal-head h2 .welcome-logo {
+  width: 26px;
+  height: 26px;
+  vertical-align: -6px;
+  margin-right: 6px;
+}
+.steps li {
+  padding: 9px 12px;
+  border-radius: var(--r);
+  background: var(--field);
+  border: 1px solid var(--line);
+}
+/* J12 + W18: barra de rolagem mais fina e silenciosa (8 px: ainda fácil de pegar com o mouse) */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text) 16%, transparent);
+  border: 1px solid transparent;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--text) 30%, transparent);
+}
+/* J13: anel de foco suave nos campos */
+input:not([type="checkbox"], [type="radio"]):focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.palette-input input:focus-visible,
+.settings-search input:focus-visible {
+  box-shadow: none;
+}
+/* J14: botão primário com volume discreto (mesmo azul; fio de luz em cima no lugar do gradiente) */
+button.primary {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    0 1px 3px rgb(0 0 0 / 0.35);
+}
+/* J16: versículo escolhido e ao vivo com fio nítido e fundo mais translúcido */
+.verse-row.cursor {
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+.verse-row.live {
+  background: color-mix(in srgb, var(--live) 12%, transparent);
+}
+
+/* W1: janelas de vidro com fio de luz em cima e sombra em duas camadas */
+.modal,
+.ask {
+  border-color: color-mix(in srgb, #fff 10%, var(--border));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 9%, transparent),
+    0 24px 60px rgb(0 0 0 / 0.55),
+    0 2px 10px rgb(0 0 0 / 0.35);
+}
+/* W2 (sem aura): Créditos com o Isaac no foco: botão do @isaac.dss com vidro e resposta ao mouse */
+.credits-ig {
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel2));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 10%, transparent);
+  transition:
+    transform 140ms var(--ease),
+    background 140ms var(--ease);
+}
+.credits-ig:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: color-mix(in srgb, var(--accent) 18%, var(--panel2));
+  border-color: var(--accent);
+}
+/* W3: escolha de monitor com acabamento de painel e selo nítido do escolhido */
+.monitor {
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 5%, transparent);
+}
+.monitor.on {
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel2));
+  border-color: color-mix(in srgb, var(--accent) 80%, #fff);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 12%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+/* W4 (suavizado): números das Mensagens com fio de luz e tabular-nums, sem número gigante */
+.stat-grid div {
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 5%, transparent);
+  border-radius: 10px;
+}
+.stat-grid b {
+  letter-spacing: -0.01em;
+}
+/* W5: prévia dos editores como superfície; vazia, diz o que vai aparecer */
+.editor-preview {
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+}
+.editor-empty {
+  margin: auto;
+  color: var(--muted);
+  font-size: 13px;
+}
+/* W7: teclas de atalho com cara de tecla física */
+.keycap {
+  min-width: 30px;
+  text-align: center;
+  border-radius: 7px;
+  background: var(--raise-2);
+  border-bottom-width: 1px;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 8%, transparent),
+    inset 0 -2px 0 rgb(0 0 0 / 0.42);
+}
+/* W8: soltar arquivos com tracejado suave e resposta ao passar o mouse ou arrastar */
+.dropzone {
+  border: 1.5px dashed var(--line-3);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg) 48%, transparent);
+  transition:
+    border-color 140ms var(--ease),
+    background 140ms var(--ease);
+}
+.dropzone:hover,
+.dropzone.over {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, var(--bg));
+}
+/* W9: tabelas das Configurações com a linha inteira acendendo */
+.settings .table tr:hover td {
+  background: color-mix(in srgb, #fff 3%, transparent);
+}
+/* W11: pergunta em destaque; o detalhe, discreto */
+.ask {
+  padding: 20px 22px 16px;
+  border-radius: var(--r-xl);
+}
+.ask .ask-title {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.ask .ask-sub {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+/* W12: avisos em vidro neutro; o estado vem num ponto antes do texto (no lugar da borda toda colorida) */
+.toast,
+.toast.ok,
+.toast.error {
+  border: 1px solid color-mix(in srgb, #fff 10%, var(--border));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 8%, transparent),
+    0 12px 32px rgb(0 0 0 / 0.45);
+}
+.toast.ok::before,
+.toast.error::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+.toast.error::before {
+  background: var(--live);
+}
+/* W13: Sobre com logo e selo de versão; caminhos num bloco de dados */
+.about-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.about-title img {
+  width: 26px;
+  height: 26px;
+}
+.about-paths {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-family: Consolas, "Cascadia Mono", ui-monospace, monospace;
+  font-size: 12px;
+  color: var(--text-2);
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+.about-paths p {
+  margin: 0;
+}
+.about-paths p + p {
+  margin-top: 4px;
+}
+/* W14: conexão do Holyrics na proporção de cada dado */
+.row3.holyrics-conn {
+  grid-template-columns: 1.2fr 96px 1.8fr;
+  gap: 10px;
+}
+/* W15: lista de terceiros com a linha inteira acendendo (o Isaac continua o foco, em cima) */
+.credits-list li {
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: background 120ms var(--ease);
+}
+.credits-list li:hover {
+  background: color-mix(in srgb, #fff 3%, transparent);
+}
+/* W16: seletor de monitor com largura estável */
+.monitor-select {
+  min-width: 116px;
+}
+/* W17: símbolo do rodapé em uso aceso */
+.footer-editor button.small.on {
+  background: color-mix(in srgb, var(--accent) 18%, var(--panel2));
+  border-color: var(--accent);
+  color: var(--text);
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide-card,
+  .book,
+  .credits-ig,
+  .dropzone,
+  .credits-list li {
+    transition: none;
+  }
+  .slide-card:hover,
+  .book:hover,
+  .credits-ig:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* ---------- Eras Completo (o livro inteiro): divisória de capítulo, indicador "Éfeso · pág. 63" e sumário ----------
+   Contrato: docs/rodada-1.7/CONTRATO-ERAS-COMPLETO.md. 1.372 blocos: o navegador só monta o que está perto da tela. */
+.reader-body.whole .para,
+.reader-body.whole .chapter-head {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 144px; /* altura mediana de um bloco do livro (medida) */
+}
+/* o que muda dentro do livro não refaz o layout da janela inteira: rolar rápido 101 → 47 ms no p95 (release, medido) */
+.reader-body.whole {
+  contain: strict;
+}
+/* abertura do capítulo: fio de cima, número e páginas, título na serifa do leitor, e a era quando é uma das sete */
+.chapter-head {
+  /* 65 px = a coluna do texto do bloco (fio 3 + recuo 10 + margem 40 + vão 12); no modo Slides, + o cartão (1 + 12) */
+  margin: 32px 10px 16px 65px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line-2);
+  scroll-margin-top: 6px;
+  user-select: none;
+}
+.chapter-head.in-slides {
+  margin-left: 78px;
+}
+.reader-body .chapter-head:first-child {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 0;
+}
+.ch-kicker {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.ch-kicker > span:first-child {
+  color: var(--accent);
+  font-weight: 600;
+}
+.ch-kicker::before {
+  content: '';
+  align-self: center;
+  width: 32px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.chapter-head h2 {
+  margin: 6px 0 0;
+  font-family: 'Merriweather', Georgia, serif;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: var(--text);
+  text-wrap: balance;
+}
+.ch-era {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.ch-era .ch-era-n {
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: color-mix(in srgb, var(--accent) 12%, var(--field));
+  font-size: 12px;
+  color: var(--text);
+}
+/* O11: a divisória que chega pelo sumário acende de leve (só opacidade e deslocamento) */
+.chapter-head.arrived {
+  animation: ch-arrive 180ms var(--ease);
+}
+@keyframes ch-arrive {
+  from {
+    opacity: 0.45;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* linha de cima do leitor (no lugar das abas de tradução): onde se está lendo, que abre o sumário */
+.translations.book-nav {
+  position: relative;
+  z-index: 5;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+.toc-wrap {
+  position: relative;
+  min-width: 0;
+}
+.book-where {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--field);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition:
+    border-color 140ms var(--ease),
+    color 140ms var(--ease);
+}
+.book-where b {
+  color: var(--text);
+  font-weight: 600;
+}
+.book-where .bw-cap {
+  color: var(--muted);
+}
+.book-where:hover,
+.book-where.on {
+  border-color: var(--line-3);
+  color: var(--text);
+}
+.book-where .bw-chev {
+  color: var(--muted);
+  transition: transform 140ms var(--ease);
+}
+.book-where.on .bw-chev {
+  transform: rotate(180deg);
+}
+.book-meta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.book-toc {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  width: min(470px, 72vw);
+  max-height: min(62vh, 540px);
+  overflow: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  backdrop-filter: blur(18px) saturate(1.2);
+  border: 1px solid var(--line-3);
+  border-radius: var(--r-xl);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 18px 44px rgb(0 0 0 / 0.5),
+    0 2px 8px rgb(0 0 0 / 0.3);
+  animation: menu-in 140ms var(--ease);
+}
+.book-toc button {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  gap: 10px;
+  align-items: baseline;
+  width: 100%;
+  height: auto;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-2);
+  text-align: left;
+}
+.book-toc button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.book-toc button:hover,
+.book-toc button:focus-visible {
+  background: color-mix(in srgb, #fff 5%, transparent);
+  color: var(--text);
+}
+.book-toc button[aria-current='true'] {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  color: var(--text);
+}
+.book-toc li.toc-sep {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+.toc-n {
+  text-align: right;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.book-toc button[aria-current='true'] .toc-n {
+  color: var(--accent);
+}
+.toc-t {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13.5px;
+}
+.toc-t small {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.toc-p {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* lista de mensagens: o livro inteiro abre a coleção Eras, separado dos capítulos por um fio */
+.result-list li.book-line {
+  border-bottom: 1px solid var(--line-2);
+}
+/* título de 2 linhas com folga; selo pequeno em pílula na linha do "10 capítulos", pela linha de base (Isaac, 2026-12-02) */
+.result-list li.book-line .r-title {
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.result-list li.book-line .r-sub {
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 4px;
+}
+.result-list li.book-line .badge.whole-book {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 18px;
+  padding: 1px 7px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .book-toc,
+  .chapter-head.arrived {
+    animation: none;
+  }
+  .book-where,
+  .book-where .bw-chev {
+    transition: none;
+  }
+}
+
+/* ---------- Trecho: dica, fim do trecho (dois toques) e "parou aqui" ---------- */
+.trecho-tip {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+/* na barra do trecho (que quebra linha) a dica ocupa uma linha inteira; na Bíblia fica sozinha acima da lista */
+.banner .trecho-tip {
+  flex-basis: 100%;
+}
+.trecho-tip.alone {
+  padding: 6px 10px 0;
+}
+.trecho-tip .icon-btn {
+  width: 20px;
+  height: 20px;
+}
+/* 1º toque no fim do trecho: o aviso acende e apaga em 2 s (só a opacidade do fundo anima) */
+.trecho-fim {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  /* âmbar do trecho (a barra e o pedaço escolhido usam o mesmo) */
+  background: rgb(240 181 69 / 0.14);
+  color: #f0b545;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+.trecho-fim::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: rgb(240 181 69 / 0.34);
+  opacity: 0;
+  animation: trecho-fim 2s ease-out;
+}
+@keyframes trecho-fim {
+  0%,
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+/* onde a projeção parou depois de "Limpar": fio de acento + selo pequeno; o lido antes, esmaecido */
+.stop-here {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  margin: 0 4px;
+  padding: 1px 7px 1px 0;
+  border-radius: 0 999px 999px 0;
+  box-shadow: inset 2px 0 var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  vertical-align: 0.1em;
+  white-space: nowrap;
+}
+.stop-here::before {
+  content: '';
+  width: 7px;
+}
+.para .read,
+.verse-row.read .vtext {
+  opacity: 0.55;
+}
+@media (prefers-reduced-motion: reduce) {
+  .trecho-fim::before {
+    animation: none;
+  }
 }

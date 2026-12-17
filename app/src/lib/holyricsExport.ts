@@ -7,7 +7,7 @@
 import { api } from '../api'
 import { useApp } from '../store'
 import type { PlaylistItem } from '../types'
-import { chunkText, holyricsId, songSlides, textSlides } from './slides'
+import { chunkText, holyricsId, isBook, paraMark, songSlides, textSlides } from './slides'
 
 /** Até quantos parágrafos de uma mensagem vão num item (o resto da mensagem fica no AVDP). */
 const MAX_PARAGRAPHS = 40
@@ -116,7 +116,8 @@ export async function buildHolyricsItems(listName: string, items: PlaylistItem[]
       const chosen = paras.slice(start, start + MAX_PARAGRAPHS)
       const variant = group.variants.find((v) => v.id === variantId)
       const first = chosen[0]
-      const name = `${group.code} ${variant?.title || group.title}${first && first.num > 0 ? ` — §${first.num}` : ''}`
+      const mark = first ? paraMark(first, isBook(variant?.source)) : ''
+      const name = `${group.code} ${variant?.title || group.title}${mark ? ` — ${mark}` : ''}`
       // cortado como no telão do AVDP (mesmo limite de caracteres por slide)
       const text = chosen.flatMap((x) => chunkText(x.text, opt.chunkChars)).join('\n\n')
       addItems.push({ type: 'plain_text', name, text })

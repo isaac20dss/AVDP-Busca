@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AVDP Busca — Direção 1: Mesa de Corte (Tela Principal)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0c0e12;
+    --panel: #13161c;
+    --panel2: #1a1e26;
+    --panel3: #222833;
+    --border: #282f3c;
+    --border-hi: #3a4456;
+    --text: #edf0f5;
+    --muted: #8b95a8;
+    --dim: #5c6678;
+    --accent: #f59e0b;
+    --accent-hi: #fbbf24;
+    --accent-soft: rgba(245, 158, 11, 0.14);
+    --accent-line: rgba(245, 158, 11, 0.48);
+    --live: #ef4444;
+    --live-soft: rgba(239, 68, 68, 0.16);
+    --ok: #22c55e;
+    --ok-soft: rgba(34, 197, 94, 0.16);
+    --info: #38bdf8;
+    --radius: 6px;
+    --font-ui: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+    --font-mono: 'IBM Plex Mono', Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font: 13px/1.4 var(--font-ui); -webkit-font-smoothing: antialiased; overflow: hidden; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; background: none; border: none; }
+
+  .app { display: grid; grid-template-rows: 44px 1fr 30px; height: 100vh; }
+
+  /* TOPBAR */
+  .topbar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 12px; background: var(--panel); border-bottom: 1px solid var(--border);
+  }
+  .brand {
+    display: flex; align-items: center; gap: 8px; padding-right: 10px;
+    border-right: 1px solid var(--border); font-weight: 700; letter-spacing: -0.01em;
+  }
+  .brand-badge {
+    background: var(--accent); color: #0c0e12; font: 700 11px/1 var(--font-mono);
+    padding: 4px 6px; border-radius: 4px; letter-spacing: 0.04em;
+  }
+  .brand span { font-size: 13px; color: var(--text); }
+
+  .modules { display: flex; gap: 2px; }
+  .mod-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 11px; border-radius: 5px; color: var(--muted); font-weight: 500;
+    transition: background .12s, color .12s;
+  }
+  .mod-btn:hover { background: var(--panel2); color: var(--text); }
+  .mod-btn.active {
+    background: var(--accent-soft); color: var(--accent-hi);
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+  .mod-btn svg { width: 14px; height: 14px; opacity: 0.85; }
+
+  .global-search {
+    flex: 1; max-width: 340px; margin-left: 6px;
+    display: flex; align-items: center; gap: 8px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 5px;
+    padding: 0 9px; height: 28px;
+  }
+  .global-search:focus-within { border-color: var(--accent); }
+  .global-search input { flex: 1; background: none; border: none; outline: none; font-size: 12.5px; color: var(--text); }
+  .global-search input::placeholder { color: var(--dim); }
+  .kbd {
+    font: 500 10.5px/1 var(--font-mono); color: var(--muted);
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 3px;
+    padding: 2px 5px;
+  }
+
+  .top-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .output-select {
+    height: 28px; background: var(--bg); border: 1px solid var(--border); border-radius: 5px;
+    padding: 0 8px; font: 500 11.5px var(--font-mono); color: var(--muted); outline: none;
+  }
+  .proj-pill {
+    display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 11px;
+    border-radius: 5px; background: var(--ok-soft); border: 1px solid rgba(34, 197, 94, 0.45);
+    color: #86efac; font-weight: 600; font-size: 12px;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .dot.live { background: var(--live); box-shadow: 0 0 8px var(--live); }
+  .icon-btn {
+    width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 5px; border: 1px solid var(--border); background: var(--panel2); color: var(--muted);
+    text-decoration: none;
+  }
+  .icon-btn:hover { color: var(--text); border-color: var(--border-hi); }
+
+  /* WORKSPACE 3 COLUMNS */
+  .workspace { display: grid; grid-template-columns: 300px 1fr 346px; min-height: 0; }
+
+  /* LEFT PANEL */
+  .left {
+    display: flex; flex-direction: column; min-height: 0;
+    background: var(--panel); border-right: 1px solid var(--border);
+  }
+  .left-head { padding: 10px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .search-box {
+    display: flex; align-items: center; gap: 7px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 5px; padding: 0 9px; height: 32px;
+  }
+  .search-box:focus-within { border-color: var(--accent); }
+  .search-box input { flex: 1; background: none; border: none; outline: none; font-size: 13px; }
+  .seg {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px;
+    background: var(--bg); padding: 2px; border-radius: 5px; border: 1px solid var(--border);
+  }
+  .seg button {
+    font-size: 11px; padding: 4px 2px; border-radius: 4px; color: var(--muted); font-weight: 500;
+  }
+  .seg button.active { background: var(--panel3); color: var(--accent-hi); }
+  .filter-strip {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    font-size: 11px; color: var(--muted);
+  }
+  .pill-btn {
+    display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px;
+    border-radius: 4px; background: var(--panel2); border: 1px solid var(--border);
+    font-size: 11px; color: var(--muted);
+  }
+  .pill-btn.on { border-color: var(--accent-line); color: var(--accent-hi); background: var(--accent-soft); }
+  .mono-count { font: 500 11px var(--font-mono); color: var(--muted); }
+
+  .list { flex: 1; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+  .list-item {
+    text-align: left; padding: 8px 9px; border-radius: 5px;
+    border: 1px solid transparent; background: transparent; transition: background .1s, border-color .1s;
+  }
+  .list-item:hover { background: var(--panel2); border-color: var(--border); }
+  .list-item.active {
+    background: var(--panel2); border-color: var(--accent-line);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .item-top { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+  .code-tag {
+    font: 600 10.5px var(--font-mono); color: var(--accent-hi);
+    background: var(--accent-soft); padding: 1px 5px; border-radius: 3px;
+  }
+  .item-title { font-weight: 600; font-size: 12.5px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item-meta { display: flex; gap: 5px; align-items: center; font: 500 10.5px var(--font-mono); color: var(--muted); margin-bottom: 4px; }
+  .tag-mini { background: var(--panel3); border: 1px solid var(--border); padding: 0 5px; border-radius: 3px; font-size: 10px; }
+  .item-snip { font-size: 11.5px; color: var(--muted); line-height: 1.38; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  mark { background: rgba(245, 158, 11, 0.28); color: #fde68a; border-radius: 2px; padding: 0 2px; }
+
+  .left-foot {
+    padding: 8px 10px; border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    font: 500 11px var(--font-mono); color: var(--dim); background: var(--bg);
+  }
+
+  /* BIBLE GRID (left alt) */
+  .bible-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; padding: 6px; }
+  .bk {
+    padding: 5px 2px; border-radius: 4px; text-align: center; font: 600 10.5px var(--font-mono);
+    color: #fff; opacity: 0.9; border: 1px solid rgba(255,255,255,0.12);
+  }
+  .bk:hover { opacity: 1; transform: translateY(-1px); }
+  .bk.on { outline: 2px solid var(--accent); outline-offset: 1px; opacity: 1; }
+  .bk-law { background: #78350f; }
+  .bk-his { background: #92400e; }
+  .bk-poe { background: #991b1b; }
+  .bk-pro { background: #6b21a8; }
+  .bk-gos { background: #1d4ed8; }
+  .bk-epi { background: #047857; }
+  .bk-rev { background: #3f6212; }
+
+  /* CENTER PANEL */
+  .center { display: flex; flex-direction: column; min-height: 0; background: var(--bg); }
+  .center-head {
+    padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .doc-info { min-width: 0; }
+  .doc-title-row { display: flex; align-items: center; gap: 8px; }
+  .doc-title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+  .doc-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px;
+    border-radius: 5px; font-weight: 600; font-size: 12px;
+    background: var(--panel2); border: 1px solid var(--border); color: var(--text);
+  }
+  .btn:hover { border-color: var(--border-hi); background: var(--panel3); }
+  .btn.primary {
+    background: var(--accent); border-color: var(--accent); color: #0c0e12;
+  }
+  .btn.primary:hover { background: var(--accent-hi); }
+
+  .sub-toolbar {
+    padding: 7px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .trans-pill {
+    display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 9px;
+    border-radius: 4px; background: var(--bg); border: 1px solid var(--border);
+    font-size: 11.5px; color: var(--muted);
+  }
+  .trans-pill.active { border-color: var(--accent); color: var(--text); background: var(--accent-soft); }
+  .trans-pill span { font: 500 10.5px var(--font-mono); color: var(--muted); }
+  .in-find {
+    margin-left: auto; display: flex; align-items: center; gap: 6px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 0 8px; height: 26px; width: 250px;
+  }
+  .in-find input { flex: 1; background: none; border: none; outline: none; font-size: 11.5px; }
+
+  .reader { flex: 1; overflow-y: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 4px; }
+  .para {
+    display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: start;
+    padding: 8px 10px; border-radius: 5px; border: 1px solid transparent;
+    cursor: pointer; transition: background .1s, border-color .1s;
+  }
+  .para:hover { background: var(--panel); border-color: var(--border); }
+  .para.selected {
+    background: var(--accent-soft); border-color: var(--accent-line);
+  }
+  .para.on-air {
+    background: var(--live-soft); border-color: rgba(239, 68, 68, 0.55);
+  }
+  .p-num { font: 600 11.5px var(--font-mono); color: var(--dim); padding-top: 2px; text-align: right; }
+  .para.selected .p-num { color: var(--accent-hi); }
+  .para.on-air .p-num { color: #fca5a5; }
+  .p-text { font-size: 14px; line-height: 1.52; color: #dde2ec; }
+  .p-badge {
+    font: 600 10px var(--font-mono); padding: 2px 6px; border-radius: 3px; white-space: nowrap;
+  }
+  .p-badge.air { background: var(--live); color: #fff; }
+  .p-badge.cue { background: var(--accent); color: #0c0e12; }
+
+  /* SLIDES GRID (Letras) */
+  .slides-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; padding: 16px; }
+  .slide-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+    padding: 12px; min-height: 116px; display: flex; flex-direction: column; justify-content: space-between;
+    cursor: pointer; text-align: center;
+  }
+  .slide-card:hover { border-color: var(--border-hi); }
+  .slide-card.on-air { border-color: var(--live); background: var(--live-soft); box-shadow: 0 0 0 1px var(--live); }
+  .slide-card.selected { border-color: var(--accent); background: var(--accent-soft); }
+  .sc-head { display: flex; justify-content: space-between; font: 600 10.5px var(--font-mono); color: var(--muted); }
+  .sc-body { font-size: 13.5px; line-height: 1.45; font-weight: 500; margin: 10px 0; }
+
+  /* EXCERPT PREVIEW BAR */
+  .cue-bar {
+    padding: 8px 16px; background: var(--panel); border-top: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .cue-label { font: 600 10.5px var(--font-mono); color: var(--accent-hi); text-transform: uppercase; letter-spacing: 0.06em; }
+  .cue-slides { display: flex; gap: 6px; flex: 1; overflow-x: auto; }
+  .cue-chip {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+    padding: 4px 8px; font-size: 11px; color: var(--muted); white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis;
+  }
+  .cue-chip b { color: var(--accent-hi); font-family: var(--font-mono); margin-right: 4px; }
+
+  /* RIGHT PANEL — BROADCAST DECK */
+  .right {
+    display: flex; flex-direction: column; min-height: 0;
+    background: var(--panel); border-left: 1px solid var(--border);
+  }
+  .cut-deck {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
+    padding: 9px 10px; background: var(--bg); border-bottom: 1px solid var(--border);
+  }
+  .cut-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 6px 4px; border-radius: 5px; background: var(--panel2); border: 1px solid var(--border);
+    font-size: 10.5px; color: var(--muted); font-weight: 600;
+  }
+  .cut-btn:hover { border-color: var(--border-hi); color: var(--text); }
+  .cut-btn .fk { font: 600 11px var(--font-mono); color: var(--text); }
+  .cut-btn .led { width: 18px; height: 3px; border-radius: 2px; background: var(--border-hi); }
+  .cut-btn.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-hi); }
+  .cut-btn.active .led { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+  .cut-btn.danger.active { border-color: var(--live); background: var(--live-soft); color: #fca5a5; }
+  .cut-btn.danger.active .led { background: var(--live); box-shadow: 0 0 6px var(--live); }
+
+  .live-box { padding: 10px; border-bottom: 1px solid var(--border); }
+  .live-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; }
+  .live-tag { display: inline-flex; align-items: center; gap: 6px; font: 700 11px var(--font-mono); color: #fca5a5; letter-spacing: 0.06em; }
+  .live-ref { font: 500 11px var(--font-mono); color: var(--muted); }
+
+  .stage {
+    position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 5px; overflow: hidden;
+    background: radial-gradient(circle at 50% 35%, #1d2432 0%, #07090d 100%);
+    border: 1.5px solid var(--live);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 14px 18px; text-align: center;
+  }
+  .stage.theme-warm { background: linear-gradient(160deg, #271b10 0%, #0c0805 100%); }
+  .stage.theme-blue { background: linear-gradient(160deg, #0d2448 0%, #061022 100%); }
+  .stage.theme-light { background: #f3f4f6; color: #111827; }
+  .stage.is-black { background: #000 !important; }
+  .stage-txt { font-size: 14.5px; font-weight: 700; line-height: 1.32; text-shadow: 0 2px 8px rgba(0,0,0,0.7); }
+  .stage.theme-light .stage-txt { text-shadow: none; }
+  .stage-foot { position: absolute; bottom: 6px; font: 500 9.5px var(--font-mono); opacity: 0.72; }
+
+  .nav-live {
+    display: grid; grid-template-columns: 34px 1fr 34px; gap: 6px; margin-top: 8px; align-items: stretch;
+  }
+  .step-btn {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 5px;
+    display: flex; align-items: center; justify-content: center; color: var(--text); font-weight: 700;
+  }
+  .step-btn:hover { border-color: var(--accent); color: var(--accent-hi); }
+  .next-box {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 5px;
+    padding: 5px 8px; min-width: 0;
+  }
+  .next-k { font: 600 9.5px var(--font-mono); color: var(--accent); letter-spacing: 0.06em; }
+  .next-v { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .themes-row { display: flex; align-items: center; gap: 5px; margin-top: 9px; }
+  .sw {
+    flex: 1; height: 24px; border-radius: 4px; border: 1px solid var(--border-hi);
+    font: 700 11px var(--font-ui); display: flex; align-items: center; justify-content: center;
+  }
+  .sw.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+  /* PLAYLIST */
+  .playlist { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .pl-head {
+    padding: 8px 10px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .pl-head select {
+    flex: 1; height: 26px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 4px; padding: 0 7px; font: 500 11.5px var(--font-mono);
+  }
+  .pl-list { flex: 1; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 3px; }
+  .pl-item {
+    display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 5px;
+    background: var(--bg); border: 1px solid var(--border); text-align: left;
+  }
+  .pl-item:hover { border-color: var(--border-hi); }
+  .pl-item.active { border-color: var(--accent-line); background: var(--accent-soft); }
+  .pl-type {
+    font: 600 9.5px var(--font-mono); padding: 2px 5px; border-radius: 3px; text-transform: uppercase;
+  }
+  .t-msg { background: rgba(245,158,11,0.18); color: #fbbf24; }
+  .t-bib { background: rgba(56,189,248,0.18); color: #7dd3fc; }
+  .t-mus { background: rgba(167,139,250,0.18); color: #c4b5fd; }
+  .pl-name { flex: 1; font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pl-sub { font: 500 10.5px var(--font-mono); color: var(--muted); }
+
+  /* FOOTER / GALLERY + CREDITS */
+  .footer {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 12px; background: var(--bg); border-top: 1px solid var(--border);
+    font-size: 11.5px; color: var(--muted);
+  }
+  .foot-nav { display: flex; align-items: center; gap: 10px; }
+  .foot-link { color: var(--muted); text-decoration: none; font: 500 11px var(--font-mono); }
+  .foot-link:hover { color: var(--accent-hi); }
+  .foot-pill { background: var(--panel2); border: 1px solid var(--border); padding: 2px 7px; border-radius: 4px; color: var(--accent-hi); font: 600 10.5px var(--font-mono); }
+
+  .isaac-credit {
+    display: inline-flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--muted);
+  }
+  .isaac-credit strong { font-family: 'Space Grotesk', sans-serif; color: var(--text); letter-spacing: -0.015em; font-weight: 600; }
+  .isaac-credit a { color: var(--accent-hi); text-decoration: none; font-family: var(--font-mono); font-size: 11px; }
+  .isaac-credit a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">AVDP</span>
+      <span>Busca</span>
+    </div>
+    <nav class="modules" id="modNav">
+      <button class="mod-btn" data-mod="letras">Letras</button>
+      <button class="mod-btn" data-mod="biblia">Bíblia</button>
+      <button class="mod-btn active" data-mod="mensagens">Mensagens</button>
+      <button class="mod-btn" data-mod="textos">Textos</button>
+      <button class="mod-btn" data-mod="midia">Mídia</button>
+    </nav>
+    <div class="global-search">
+      <span style="color:var(--dim)">⌕</span>
+      <input type="text" placeholder="Buscar música, versículo, mensagem..." />
+      <span class="kbd">Ctrl K</span>
+    </div>
+    <div class="top-right">
+      <select class="output-select" title="Monitor de projeção">
+        <option>Monitor 2 · 1920×1080</option>
+        <option>Em janela (OBS / teste)</option>
+        <option>Holyrics API · 127.0.0.1</option>
+      </select>
+      <button class="proj-pill" id="projToggle"><span class="dot"></span> Projetando</button>
+      <a class="icon-btn" href="configuracoes.html" title="Configurações">⚙</a>
+    </div>
+  </header>
+
+  <!-- WORKSPACE -->
+  <main class="workspace">
+    <!-- LEFT -->
+    <aside class="left" id="leftPanel"></aside>
+
+    <!-- CENTER -->
+    <section class="center" id="centerPanel"></section>
+
+    <!-- RIGHT -->
+    <aside class="right">
+      <div class="cut-deck" id="cutDeck">
+        <button class="cut-btn" data-cut="f8"><span class="led"></span><span class="fk">F8</span><span>Fundo</span></button>
+        <button class="cut-btn" data-cut="f9"><span class="led"></span><span class="fk">F9</span><span>Limpo</span></button>
+        <button class="cut-btn danger" data-cut="f10"><span class="led"></span><span class="fk">F10</span><span>Preto</span></button>
+        <button class="cut-btn" data-cut="esc"><span class="led"></span><span class="fk">Esc</span><span>Sair</span></button>
+      </div>
+
+      <div class="live-box">
+        <div class="live-head">
+          <span class="live-tag"><span class="dot live"></span> NO AR</span>
+          <span class="live-ref" id="liveRef">63-0324N · §177</span>
+        </div>
+        <div class="stage" id="stage">
+          <div class="stage-txt" id="stageTxt">Ele mencionou os seis Selos, como vimos, mas não o Sétimo Selo. Ele nunca disse nada aqui sobre o Sétimo Selo, em parte alguma.</div>
+          <div class="stage-foot" id="stageFoot">O Sétimo Selo (63-0324N) · §177 · GVD</div>
+        </div>
+        <div class="nav-live">
+          <button class="step-btn" id="prevBtn" title="Slide anterior">‹</button>
+          <div class="next-box">
+            <div class="next-k">PRÓXIMO</div>
+            <div class="next-v" id="nextTxt">§178 Veja, imediatamente, o versículo 32, muda para parábolas...</div>
+          </div>
+          <button class="step-btn" id="nextBtn" title="Próximo slide">›</button>
+        </div>
+        <div class="themes-row" id="themesRow">
+          <button class="sw on" data-th="" style="background:#111622;color:#fff;">Aa</button>
+          <button class="sw" data-th="theme-warm" style="background:#271b10;color:#fde68a;">Aa</button>
+          <button class="sw" data-th="theme-blue" style="background:#0d2448;color:#e0f2fe;">Aa</button>
+          <button class="sw" data-th="theme-light" style="background:#f3f4f6;color:#111827;">Aa</button>
+        </div>
+      </div>
+
+      <div class="playlist">
+        <div class="pl-head">
+          <select>
+            <option>SEX, 16/10/2026 (3 itens)</option>
+            <option>DOM, 18/10/2026 (5 itens)</option>
+          </select>
+          <button class="icon-btn" title="Exportar .avdpfila">↑</button>
+          <button class="icon-btn" title="Enviar ao Holyrics">✈</button>
+        </div>
+        <div class="pl-list" id="plList">
+          <button class="pl-item" data-jump="letras"><span class="pl-type t-mus">Hino</span><span class="pl-name">Santo, Santo é o Senhor</span><span class="pl-sub">3 sl</span></button>
+          <button class="pl-item" data-jump="biblia"><span class="pl-type t-bib">Bíb</span><span class="pl-name">João 3:16-18 (ACF)</span><span class="pl-sub">3 vs</span></button>
+          <button class="pl-item active" data-jump="mensagens"><span class="pl-type t-msg">Msg</span><span class="pl-name">63-0324N O Sétimo Selo</span><span class="pl-sub">§177</span></button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="foot-nav">
+      <span class="foot-pill">1 · MESA DE CORTE</span>
+      <a class="foot-link" href="../index.html">← Comparar 3 direções</a>
+      <a class="foot-link" href="configuracoes.html">Abrir Configurações →</a>
+    </div>
+    <div class="isaac-credit">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="3.50 6.00 41.00 36.00" width="16" height="14" aria-hidden="true">
+        <g fill="#edf0f5">
+          <rect x="5" y="6" width="10.5" height="10" rx="2.5" ry="2.5"/>
+          <polygon points="5,20 15.5,20 15.5,33 9.5,42 3.5,42 8.5,33 5,33"/>
+        </g>
+        <polygon fill="#f59e0b" points="21,6 33,6 37.5,10.5 37.5,18.5 44.5,24 37.5,29.5 37.5,37.5 33,42 21,42 21,34.5 29.5,34.5 29.5,27 34.5,24 29.5,21 29.5,13.5 21,13.5"/>
+      </svg>
+      <span>Desenvolvido por <strong>isaac.dss</strong></span>
+      <span>·</span>
+      <a href="https://instagram.com/isaac.dss" target="_blank" rel="noreferrer">@isaac.dss</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+const DATA = {
+  mensagens: {
+    title: 'O Sétimo Selo', code: '63-0324N', sub: 'GVD · Gravações A Voz de Deus · Jeffersonville, IN',
+    items: [
+      { id: 175, text: 'E note, na época da Mensagem do último anjo, a trombeta soa. A mensagem do primeiro anjo, uma trombeta soou; do segundo anjo, uma trombeta soou, quando Ele os enviou.' },
+      { id: 176, text: 'Note: "Ajunta Seus judeus eleitos das quatro partes dos céus."' },
+      { id: 177, text: 'Ele mencionou os seis Selos, como vimos, mas não o Sétimo Selo. Ele nunca disse nada aqui sobre o Sétimo Selo, em parte alguma.' },
+      { id: 178, text: 'Veja, imediatamente, o versículo 32, muda para parábolas, do tempo da chamada dos judeus eleitos. Agora observe aqui, veja.' },
+      { id: 179, text: '“E Ele enviará os Seus anjos com uma trombeta, e ajuntará os eleitos dos quatro cantos do céu.” Agora Ele começa...' },
+      { id: 180, text: 'Veja, Ele não diz nada sobre o Sétimo Selo aqui. Está vendo? Ele falou do Sexto Selo; Primeiro, Segundo, Terceiro, Quarto, Quinto, e Sexto.' }
+    ]
+  },
+  biblia: {
+    title: 'João 3', code: 'ACF', sub: 'Almeida Corrigida Fiel · Novo Testamento',
+    items: [
+      { id: 14, text: 'E, como Moisés levantou a serpente no deserto, assim importa que o Filho do homem seja levantado;' },
+      { id: 15, text: 'Para que todo aquele que nele crê não pereça, mas tenha a vida eterna.' },
+      { id: 16, text: 'Porque Deus amou o mundo de tal maneira que deu o seu Filho unigênito, para que todo aquele que nele crê não pereça, mas tenha a vida eterna.' },
+      { id: 17, text: 'Porque Deus enviou o seu Filho ao mundo, não para que condenasse o mundo, mas para que o mundo fosse salvo por ele.' },
+      { id: 18, text: 'Quem crê nele não é condenado; mas quem não crê já está condenado, porquanto não crê no nome do unigênito Filho de Deus.' }
+    ]
+  },
+  letras: {
+    title: 'Santo, Santo é o Senhor', code: 'HINÁRIO', sub: 'Tom: G · 3 slides',
+    items: [
+      { id: '1', text: 'Senhor, Tua palavra é luz\nque guia os passos meus' },
+      { id: 'Refrão', text: 'Santo, santo é o Senhor\nDigno de louvor' },
+      { id: '2', text: 'Na noite escura vens a mim\ne me dás Tua paz' }
+    ]
+  }
+};
+
+let currentMod = 'mensagens';
+let liveIdx = 2;
+let cutMode = null;
+
+function render() {
+  document.querySelectorAll('#modNav .mod-btn').forEach(b => b.classList.toggle('active', b.dataset.mod === currentMod));
+  const left = document.getElementById('leftPanel');
+  const center = document.getElementById('centerPanel');
+  const d = DATA[currentMod] || DATA.mensagens;
+
+  if (currentMod === 'mensagens' || currentMod === 'textos' || currentMod === 'midia') {
+    left.innerHTML = `
+      <div class="left-head">
+        <div class="search-box"><span>⌕</span><input value="&quot;sétimo selo&quot;" /></div>
+        <div class="seg">
+          <button class="active">Todas</button><button>Exata</button><button>Próx.</button><button>Qualq.</button>
+        </div>
+        <div class="filter-strip">
+          <div style="display:flex;gap:4px;">
+            <button class="pill-btn on">Filtros (1)</button>
+            <button class="pill-btn">Relevância ▾</button>
+          </div>
+          <span class="mono-count">137 §</span>
+        </div>
+      </div>
+      <div class="list">
+        <button class="list-item active">
+          <div class="item-top"><span class="code-tag">63-0324N</span><span class="item-title">O Sétimo Selo</span></div>
+          <div class="item-meta"><span class="tag-mini">GVD</span><span class="tag-mini">§177</span><span>2 traduções</span></div>
+          <div class="item-snip">Ele mencionou os seis Selos, como vimos, mas não o <mark>Sétimo Selo</mark>. Ele nunca disse nada aqui...</div>
+        </button>
+        <button class="list-item">
+          <div class="item-top"><span class="code-tag">63-0324N</span><span class="item-title">O Sétimo Selo</span></div>
+          <div class="item-meta"><span class="tag-mini">GVD</span><span class="tag-mini">§233</span><span>Jeff (IN)</span></div>
+          <div class="item-snip">Tudo acaba, neste tempo, o fim do — no fim deste <mark>Sétimo Selo</mark>. Note. É o fim da era da igreja.</div>
+        </button>
+        <button class="list-item">
+          <div class="item-top"><span class="code-tag">63-0323</span><span class="item-title">O Sexto Selo</span></div>
+          <div class="item-meta"><span class="tag-mini">GVD</span><span class="tag-mini">§189</span><span>Jeff (IN)</span></div>
+          <div class="item-snip">Jesus omitiu o ensino do <mark>Sétimo Selo</mark>. Não está aqui. Ele prossegue direto com...</div>
+        </button>
+      </div>
+      <div class="left-foot"><span>722 msgs · 354 multi-trad</span><span>Fontes ↻</span></div>`;
+  } else if (currentMod === 'biblia') {
+    const books = [['Gn','law'],['Ex','law'],['Lv','law'],['Nm','law'],['Dt','law'],['Js','his'],['Sl','poe'],['Pv','poe'],['Is','pro'],['Jr','pro'],['Mt','gos'],['Mc','gos'],['Lc','gos'],['Jo','gos'],['At','gos'],['Rm','epi'],['1Co','epi'],['Ap','rev']];
+    left.innerHTML = `
+      <div class="left-head">
+        <div class="search-box"><span>⌕</span><input value="jo 3 16" /><span class="kbd">Enter</span></div>
+        <div class="filter-strip">
+          <span class="pill-btn on">ACF — Corrigida Fiel ▾</span>
+          <span class="pill-btn">+ versão</span>
+        </div>
+      </div>
+      <div class="bible-grid">${books.map(([b,c]) => `<button class="bk bk-${c}${b==='Jo'?' on':''}">${b}</button>`).join('')}</div>
+      <div style="padding:8px 10px;border-top:1px solid var(--border);margin-top:auto;">
+        <div style="font:600 10px var(--font-mono);color:var(--muted);margin-bottom:5px;">JOÃO — CAPÍTULOS</div>
+        <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;">
+          ${Array.from({length:14},(_,i)=>`<button class="pill-btn${i===2?' on':''}" style="justify-content:center;font-family:var(--font-mono)">${i+1}</button>`).join('')}
+        </div>
+      </div>`;
+  } else {
+    left.innerHTML = `
+      <div class="left-head">
+        <div class="search-box"><span>⌕</span><input value="santo senhor" /></div>
+        <div class="filter-strip"><span class="mono-count">1 resultado</span><button class="pill-btn">+ Nova</button></div>
+      </div>
+      <div class="list">
+        <button class="list-item active">
+          <div class="item-top"><span class="code-tag">HINO</span><span class="item-title">Santo, Santo é o Senhor</span></div>
+          <div class="item-meta"><span>Hinário</span><span>· 3 slides</span></div>
+          <div class="item-snip">Santo, santo é o <mark>Senhor</mark> / Digno de louvor...</div>
+        </button>
+      </div>
+      <div class="left-foot"><span>Importar PDF/DOCX/XML</span><span>Ctrl+I</span></div>`;
+  }
+
+  if (currentMod === 'letras') {
+    center.innerHTML = `
+      <div class="center-head">
+        <div class="doc-info">
+          <div class="doc-title-row"><span class="code-tag">${d.code}</span><h1 class="doc-title">${d.title}</h1></div>
+          <div class="doc-sub">${d.sub}</div>
+        </div>
+        <div class="actions">
+          <button class="btn primary" onclick="goLive(liveIdx)">▶ Projetar</button>
+          <button class="btn">+ Lista</button>
+          <button class="btn">Editar</button>
+          <button class="btn">Holyrics</button>
+        </div>
+      </div>
+      <div class="slides-grid">
+        ${d.items.map((it, i) => `
+          <div class="slide-card ${i===liveIdx?'on-air':''}" onclick="goLive(${i})">
+            <div class="sc-head"><span>${it.id}</span><span>${i===liveIdx?'● NO AR':`${i+1}/${d.items.length}`}</span></div>
+            <div class="sc-body">${it.text.replace(/\n/g,'<br>')}</div>
+            <div class="sc-head"><span></span><span>Clique para projetar</span></div>
+          </div>`).join('')}
+      </div>`;
+  } else {
+    center.innerHTML = `
+      <div class="center-head">
+        <div class="doc-info">
+          <div class="doc-title-row"><span class="code-tag">${d.code}</span><h1 class="doc-title">${d.title}</h1></div>
+          <div class="doc-sub">${d.sub}</div>
+        </div>
+        <div class="actions">
+          <button class="btn primary" onclick="goLive(liveIdx)">▶ Projetar</button>
+          <button class="btn">+ Lista</button>
+          ${currentMod==='biblia'?'<button class="btn">Só ref.</button>':''}
+          <button class="btn">Holyrics</button>
+        </div>
+      </div>
+      <div class="sub-toolbar">
+        ${currentMod==='mensagens' ? `
+          <button class="trans-pill active">GVD <span>415§ · ativa</span></button>
+          <button class="trans-pill">A Palavra Original <span>414§ · CBB</span></button>
+          <button class="trans-pill">Comparar ▾</button>` : `<button class="trans-pill active">ACF</button><button class="trans-pill">NVI</button><button class="trans-pill">KJA</button>`}
+        <div class="in-find"><span>⌕</span><input placeholder="Procurar aqui (Ctrl+Shift+F)..." /></div>
+      </div>
+      <div class="reader">
+        ${d.items.map((it, i) => `
+          <div class="para ${i===liveIdx?'on-air':''}" onclick="goLive(${i})">
+            <div class="p-num">${currentMod==='mensagens'?'§':''}${it.id}</div>
+            <div class="p-text">${it.text.replace(/Sétimo Selo/g,'<mark>Sétimo Selo</mark>')}</div>
+            <div>${i===liveIdx?'<span class="p-badge air">NO AR</span>':(i===liveIdx+1?'<span class="p-badge cue">PRÓX</span>':'')}</div>
+          </div>`).join('')}
+      </div>
+      <div class="cue-bar">
+        <span class="cue-label">Prévia do trecho</span>
+        <div class="cue-slides">
+          <span class="cue-chip"><b>1/2</b> Ele mencionou os seis Selos, como vimos, mas não o Sétimo Selo.</span>
+          <span class="cue-chip"><b>2/2</b> Ele nunca disse nada aqui sobre o Sétimo Selo, em parte alguma.</span>
+        </div>
+      </div>`;
+  }
+  updateStage();
+}
+
+function updateStage() {
+  const d = DATA[currentMod] || DATA.mensagens;
+  const cur = d.items[liveIdx] || d.items[0];
+  const nxt = d.items[liveIdx + 1];
+  const stage = document.getElementById('stage');
+  const txt = document.getElementById('stageTxt');
+  const foot = document.getElementById('stageFoot');
+  document.getElementById('liveRef').textContent = `${d.code} · ${currentMod==='mensagens'?'§':''}${cur.id}`;
+  document.getElementById('nextTxt').textContent = nxt ? `${currentMod==='mensagens'?'§':''}${nxt.id} ${nxt.text.replace(/\n/g,' / ')}` : 'Fim do bloco';
+
+  stage.classList.toggle('is-black', cutMode === 'f10' || cutMode === 'esc');
+  if (cutMode === 'f10' || cutMode === 'esc') {
+    txt.innerHTML = '<span style="opacity:.35;font:500 11px var(--font-mono)">[ TELA PRETA ]</span>';
+    foot.textContent = '';
+  } else if (cutMode === 'f9') {
+    txt.innerHTML = '<span style="opacity:.4;font:500 11px var(--font-mono)">[ SLIDE SEM TEXTO ]</span>';
+    foot.textContent = '';
+  } else if (cutMode === 'f8') {
+    txt.innerHTML = '<span style="letter-spacing:.08em;opacity:.85">A VOZ DO PROFETA</span>';
+    foot.textContent = 'Papel de parede (F8)';
+  } else {
+    txt.innerHTML = cur.text.replace(/\n/g, '<br>');
+    foot.textContent = `${d.title} (${d.code}) · ${currentMod==='mensagens'?'§':''}${cur.id}`;
+  }
+}
+
+function goLive(i) {
+  const d = DATA[currentMod] || DATA.mensagens;
+  liveIdx = Math.max(0, Math.min(d.items.length - 1, i));
+  cutMode = null;
+  document.querySelectorAll('#cutDeck .cut-btn').forEach(b => b.classList.remove('active'));
+  render();
+}
+
+document.querySelectorAll('#modNav .mod-btn').forEach(b => b.addEventListener('click', () => {
+  currentMod = b.dataset.mod;
+  liveIdx = currentMod === 'biblia' ? 2 : (currentMod === 'letras' ? 1 : 2);
+  render();
+}));
+document.querySelectorAll('#plList .pl-item').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#plList .pl-item').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  currentMod = b.dataset.jump;
+  liveIdx = currentMod === 'biblia' ? 2 : (currentMod === 'letras' ? 1 : 2);
+  render();
+}));
+document.getElementById('prevBtn').addEventListener('click', () => goLive(liveIdx - 1));
+document.getElementById('nextBtn').addEventListener('click', () => goLive(liveIdx + 1));
+document.querySelectorAll('#cutDeck .cut-btn').forEach(b => b.addEventListener('click', () => {
+  const m = b.dataset.cut;
+  cutMode = cutMode === m ? null : m;
+  document.querySelectorAll('#cutDeck .cut-btn').forEach(x => x.classList.toggle('active', x.dataset.cut === cutMode));
+  updateStage();
+}));
+document.querySelectorAll('#themesRow .sw').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#themesRow .sw').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  const st = document.getElementById('stage');
+  st.className = 'stage ' + b.dataset.th + (cutMode === 'f10' || cutMode === 'esc' ? ' is-black' : '');
+}));
+
+render();
+</script>
+</body>
+</html>

@@ -6,7 +6,7 @@
 // AVDP_EXE=<avdp-busca.exe do tauri dev> testa também a 2ª instância com --holyrics (plugin single-instance).
 import http from 'node:http'
 import { spawn } from 'node:child_process'
-import { mkdtempSync, readFileSync, existsSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, existsSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -81,7 +81,7 @@ export default async ({ main, shot }) => {
     }
     await sleep(300)
     const tabs = await main.$$eval('.tabs button', (b) => b.map((x) => x.textContent.trim()))
-    check('Só as abas Mensagens e Bíblia', tabs.join('|') === 'Bíblia|Mensagens', tabs.join('|'))
+    check('Só as abas Mensagens, Bíblia e Textos (1.5.0)', tabs.join('|') === 'Bíblia|Mensagens|Textos', tabs.join('|'))
     const order = await main.$$eval('.topbar > *', (els) => els.map((e) => e.className))
     check('"Ir para Holyrics" é o 1º da barra, antes da logo', order[0] === 'go-holyrics' && order[1] === 'brand', order.slice(0, 2).join(' , '))
     check('Botão de recarregar no lugar antigo (direita)', (await main.$$('.live-controls button[title^="Recarregar o plugin"]')).length === 1)
@@ -108,6 +108,8 @@ export default async ({ main, shot }) => {
     }
     times.sort((x, y) => x - y)
     check('Seta: nova foto a cada slide', times.length === 5, `mediana ${times[2]} ms (${times.join(', ')})`)
+    const fotos = () => (existsSync(join(lib, 'AVDP ao vivo')) ? readdirSync(join(lib, 'AVDP ao vivo')) : [])
+    check('Só a foto que está no ar fica no disco (a anterior sai)', fotos().length === 1, JSON.stringify(fotos()))
     const before2 = got.filter((g) => g.action === 'ShowImage').length
     await st(() => window.__avdp.getState().saveSettings({ fadeMs: 299 }))
     const e = await next('ShowImage')
@@ -127,8 +129,7 @@ export default async ({ main, shot }) => {
     await st(() => window.__avdp.getState().endPresentation())
     await sleep(800)
     check('Esc fecha a apresentação do Holyrics (sem foto nova)', got.map((g) => g.action).join() === 'CloseCurrentPresentation', JSON.stringify(got.map((g) => g.action)))
-    const left = (await import('node:fs')).readdirSync(join(lib, 'AVDP ao vivo'))
-    check('Pasta guarda só as 3 últimas fotos', left.length <= 3, left.length + ' arquivos')
+    check('Esc: a foto sai do disco e a pasta "AVDP ao vivo" também', !existsSync(join(lib, 'AVDP ao vivo')), JSON.stringify(fotos()))
 
     // Bíblia licenciada do Holyrics continua por referência
     await st(() => window.__avdp.getState().saveSettings({ bibleViaHolyrics: true }))
@@ -153,7 +154,13 @@ export default async ({ main, shot }) => {
       await new Promise((r) => p.on('exit', r))
       await sleep(800)
       check('Botão do módulo de novo traz a janela de volta', (await minimized()) === false)
-    } else await inv('plugin:window|unminimize', { label: 'main' })
+    } else {
+      // sem permissão de `unminimize` pela página: a 2ª instância (sem --holyrics) traz a janela de volta
+      const exe = join(process.cwd(), 'src-tauri', 'target', 'debug', 'avdp-busca.exe')
+      if (existsSync(exe)) await new Promise((r) => spawn(exe, [], { env: process.env, stdio: 'ignore' }).on('exit', r))
+      await sleep(800)
+      check('2ª instância traz a janela minimizada de volta', (await minimized()) === false)
+    }
   } finally {
     await inv('set_setting', { key: 'holyrics', value: orig.holyrics ?? '' })
     await st((b) => {

@@ -74,7 +74,11 @@ export function Welcome({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal
-      title="Bem-vindo ao AVDP Busca"
+      title={
+        <>
+          <img className="welcome-logo" src="/logo.svg" alt="" /> Bem-vindo ao AVDP Busca
+        </>
+      }
       onClose={finish}
       footer={
         <>

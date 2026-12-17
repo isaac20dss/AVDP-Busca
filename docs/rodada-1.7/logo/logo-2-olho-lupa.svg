@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Fundo ícone -->
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="#141820"/>
+  <!-- Cabo da lupa a 45° -->
+  <line x1="296" y1="316" x2="416" y2="436" stroke="#3b7be0" stroke-width="50" stroke-linecap="round"/>
+  <!-- Lente = Olho penetrante da águia -->
+  <circle cx="218" cy="238" r="110" fill="#0d1629" stroke="#3b7be0" stroke-width="32"/>
+  <!-- Íris dourada e pupila -->
+  <circle cx="218" cy="238" r="58" fill="#f2b438"/>
+  <circle cx="218" cy="238" r="30" fill="#0d1629"/>
+  <!-- Brilho óptico (lente + olhar vivo) -->
+  <circle cx="200" cy="220" r="13" fill="#ffffff"/>
+  <!-- Crista/sobrancelha feroz da águia (varrendo de trás para a frente em ângulo decidido) -->
+  <path d="M70 154 C132 106 236 86 336 122 L316 154 C244 134 176 144 106 184 L124 156 Z" fill="#f4f6fa"/>
+  <!-- Segunda pluma da nuca reforçando a silhueta de águia -->
+  <path d="M58 198 C98 176 144 166 196 164 L164 188 C126 196 96 212 72 232 Z" fill="#f4f6fa" opacity="0.88"/>
+  <!-- Bico adunco forte nascendo da crista e descendo à direita -->
+  <path d="M316 120 C388 122 444 164 452 230 C454 252 444 274 426 288 C422 252 400 228 364 224 C346 222 332 226 318 232 C328 194 328 156 316 120 Z" fill="#f2b438"/>
+  <!-- Linha de corte do bico -->
+  <path d="M332 204 C364 196 396 202 418 220" fill="none" stroke="#c48414" stroke-width="8" stroke-linecap="round"/>
+</svg>

@@ -35,6 +35,7 @@ import type {
 export const inTauri = () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
 
 export const api = {
+  openAuthor: () => invoke<void>('open_author'),
   appInfo: () => invoke<{ db_path: string; data_dir: string; version: string }>('app_info'),
   getSettings: () => invoke<Record<string, string>>('get_settings'),
   setSetting: (key: string, value: string) => invoke<void>('set_setting', { key, value }),
@@ -115,6 +116,7 @@ export const api = {
   holyricsShowSlides: (slides: string[], index = 0) => invoke<void>('holyrics_show_slides', { slides, index }),
   captureOpen: () => invoke<void>('capture_open'),
   holyricsShowCapture: (dir: string) => invoke<string>('holyrics_show_capture', { dir }),
+  holyricsClearShots: (dir: string) => invoke<number>('holyrics_clear_shots', { dir }),
   holyricsMode: () => invoke<boolean>('holyrics_mode'),
   goToHolyrics: () => invoke<void>('go_to_holyrics'),
   holyricsCall: (action: string, body: Record<string, unknown>) => invoke<unknown>('holyrics_call', { action, body }),

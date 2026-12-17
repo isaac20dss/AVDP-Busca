@@ -1,0 +1,136 @@
+{
+ "name": "AVDP Busca",
+ "title": "Íris de rapina",
+ "idea": "A lente inteira é o olho: a pálpebra de rapina cobre o alto em diagonal e a pupila espia por baixo.",
+ "grid": 48,
+ "mark": [
+  {
+   "shape": "ring",
+   "cx": 20,
+   "cy": 20,
+   "r": 16,
+   "width": 4.5
+  },
+  {
+   "shape": "polygon",
+   "points": [
+    [
+     8.63,
+     15.86
+    ],
+    [
+     9.72,
+     13.61
+    ],
+    [
+     11.26,
+     11.63
+    ],
+    [
+     13.17,
+     10.01
+    ],
+    [
+     15.37,
+     8.82
+    ],
+    [
+     17.77,
+     8.11
+    ],
+    [
+     20.26,
+     7.9
+    ],
+    [
+     22.75,
+     8.22
+    ],
+    [
+     25.11,
+     9.03
+    ],
+    [
+     27.26,
+     10.32
+    ],
+    [
+     29.1,
+     12.02
+    ],
+    [
+     30.54,
+     14.06
+    ],
+    [
+     31.54,
+     16.36
+    ],
+    [
+     32.04,
+     18.81
+    ],
+    [
+     32.03,
+     21.32
+    ],
+    [
+     31.5,
+     23.76
+    ],
+    [
+     30.48,
+     26.05
+    ],
+    [
+     7,
+     15.5
+    ]
+   ]
+  },
+  {
+   "shape": "circle",
+   "cx": 18.5,
+   "cy": 24,
+   "r": 4.2
+  },
+  {
+   "shape": "polygon",
+   "points": [
+    [
+     30,
+     34
+    ],
+    [
+     34,
+     30
+    ],
+    [
+     46,
+     42
+    ],
+    [
+     42,
+     46
+    ]
+   ]
+  }
+ ],
+ "wordmark": {
+  "text": "AVDP Busca",
+  "font": "Bricolage Grotesque",
+  "weight": 600,
+  "tracking": -10
+ },
+ "lockup": {
+  "mark_scale": 1.8,
+  "gap": 0.7
+ },
+ "palette": {
+  "ink": "#14161b",
+  "paper": "#f4f2ec",
+  "accent": "#d9a42b",
+  "neutral": "#8a8d94",
+  "tint": "#e6e2d6"
+ }
+}

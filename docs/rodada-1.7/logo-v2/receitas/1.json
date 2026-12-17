@@ -1,0 +1,122 @@
+{
+ "name": "AVDP Busca",
+ "title": "Olhar de águia",
+ "idea": "A lente da lupa vira o olho da águia: a sobrancelha de rapina corta o aro e termina no gancho do bico.",
+ "grid": 48,
+ "mark": [
+  {
+   "shape": "ring",
+   "cx": 19,
+   "cy": 22,
+   "r": 14,
+   "width": 5
+  },
+  {
+   "op": "cut",
+   "shape": "polygon",
+   "points": [
+    [
+     0,
+     0
+    ],
+    [
+     48,
+     0
+    ],
+    [
+     48,
+     6
+    ],
+    [
+     2,
+     17
+    ],
+    [
+     0,
+     17
+    ]
+   ]
+  },
+  {
+   "shape": "polygon",
+   "points": [
+    [
+     3,
+     15
+    ],
+    [
+     33,
+     8
+    ],
+    [
+     41,
+     9
+    ],
+    [
+     45,
+     14
+    ],
+    [
+     44,
+     21
+    ],
+    [
+     40,
+     17
+    ],
+    [
+     36,
+     15
+    ],
+    [
+     4,
+     21
+    ]
+   ]
+  },
+  {
+   "shape": "circle",
+   "cx": 21,
+   "cy": 24,
+   "r": 4.5
+  },
+  {
+   "shape": "polygon",
+   "points": [
+    [
+     28,
+     33
+    ],
+    [
+     32,
+     29
+    ],
+    [
+     44,
+     41
+    ],
+    [
+     40,
+     45
+    ]
+   ]
+  }
+ ],
+ "wordmark": {
+  "text": "AVDP Busca",
+  "font": "Space Grotesk",
+  "weight": 600,
+  "tracking": -10
+ },
+ "lockup": {
+  "mark_scale": 1.8,
+  "gap": 0.7
+ },
+ "palette": {
+  "ink": "#14161b",
+  "paper": "#f4f2ec",
+  "accent": "#d9a42b",
+  "neutral": "#8a8d94",
+  "tint": "#e6e2d6"
+ }
+}

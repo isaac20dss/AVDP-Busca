@@ -1,5 +1,5 @@
 // Janela de projeção (tela cheia no monitor do público).
-import { emit, listen } from '@tauri-apps/api/event'
+import { emit, emitTo, listen } from '@tauri-apps/api/event'
 import { useEffect, useRef, useState } from 'react'
 import { ensureFont, loadCustomFonts } from '../lib/fonts'
 import { DEFAULT_THEME, imageUrl } from '../lib/theme'
@@ -54,9 +54,9 @@ export function Projection() {
             img.src = imageUrl(bg.image)
           })
         : Promise.resolve()
-    Promise.all([document.fonts.ready, image]).then(() =>
-      requestAnimationFrame(() => requestAnimationFrame(() => alive && emit('projection-painted').catch(() => {}))),
-    )
+    // um quadro basta: a foto (CapturePreview) sai do quadro seguinte ao pedido; com dois, cada slide esperava ~16 ms
+    // a mais (conferido: 40 slides seguidos, nenhuma foto igual à anterior). Só a janela principal ouve.
+    Promise.all([document.fonts.ready, image]).then(() => requestAnimationFrame(() => alive && emitTo('main', 'projection-painted').catch(() => {})))
     return () => {
       alive = false
     }

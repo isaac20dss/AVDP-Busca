@@ -1,11 +1,16 @@
 import { useEffect, type ReactNode } from 'react'
+import { guardEsc } from '../store'
 import { Icon } from './icons'
 
 export function Modal({ title, onClose, children, footer, wide }: { title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !document.querySelector('.keycap.capturing')) {
+      // Esc num campo com texto que se limpa com Esc (busca de opção) limpa o campo; o segundo Esc fecha
+      const a = document.activeElement as HTMLInputElement | null
+      if (a?.dataset.escClears !== undefined && a.value) return
+      if (e.key === 'Escape' && !document.querySelector('.keycap.capturing, .ask-back')) {
         e.stopPropagation()
+        guardEsc()
         onClose()
       }
     }

@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AVDP Busca — Direção 2: Púlpito Quente (Tela Principal)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #141311;
+    --panel: #1c1a17;
+    --panel2: #24211d;
+    --panel3: #2e2a24;
+    --border: #332f29;
+    --border-hi: #474139;
+    --text: #f0ece4;
+    --muted: #a69e92;
+    --dim: #736b60;
+    --accent: #14b8a6;
+    --accent-hi: #2dd4bf;
+    --accent-soft: rgba(20, 184, 166, 0.14);
+    --accent-line: rgba(20, 184, 166, 0.45);
+    --live: #f43f5e;
+    --live-soft: rgba(244, 63, 94, 0.15);
+    --ok: #34d399;
+    --gold: #d97706;
+    --font-ui: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+    --font-read: 'Newsreader', Georgia, serif;
+    --font-mono: 'JetBrains Mono', Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font: 13.5px/1.45 var(--font-ui); -webkit-font-smoothing: antialiased; overflow: hidden; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; background: none; border: none; }
+
+  .app { display: grid; grid-template-columns: 64px 1fr; grid-template-rows: 1fr 30px; height: 100vh; }
+
+  /* LEFT RAIL */
+  .rail {
+    grid-row: 1 / 2; background: var(--panel); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; align-items: center; padding: 10px 6px; gap: 6px;
+  }
+  .rail-logo {
+    width: 40px; height: 36px; border-radius: 9px; background: var(--accent-soft);
+    border: 1px solid var(--accent-line); color: var(--accent-hi);
+    display: flex; align-items: center; justify-content: center; font: 700 11px var(--font-mono);
+    margin-bottom: 8px;
+  }
+  .rail-btn {
+    width: 52px; padding: 7px 2px; border-radius: 8px;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    color: var(--muted); font-size: 10px; font-weight: 600; transition: background .12s, color .12s;
+  }
+  .rail-btn:hover { background: var(--panel2); color: var(--text); }
+  .rail-btn.active { background: var(--accent-soft); color: var(--accent-hi); }
+  .rail-btn .ic { font-size: 15px; line-height: 1; }
+  .rail-spacer { flex: 1; }
+  .rail-link {
+    width: 44px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    color: var(--muted); text-decoration: none; font-size: 17px;
+  }
+  .rail-link:hover { background: var(--panel2); color: var(--text); }
+
+  /* MAIN AREA */
+  .main-col { display: grid; grid-template-rows: 42px 1fr; min-height: 0; min-width: 0; }
+
+  .topbar {
+    display: flex; align-items: center; gap: 10px; padding: 0 14px;
+    background: var(--bg); border-bottom: 1px solid var(--border);
+  }
+  .gsearch {
+    flex: 1; max-width: 380px; height: 28px; display: flex; align-items: center; gap: 8px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 7px; padding: 0 10px;
+  }
+  .gsearch:focus-within { border-color: var(--accent); }
+  .gsearch input { flex: 1; background: none; border: none; outline: none; font-size: 12.5px; }
+  .kbd { font: 500 10.5px var(--font-mono); color: var(--muted); background: var(--panel2); padding: 2px 5px; border-radius: 4px; border: 1px solid var(--border); }
+
+  .top-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+  .cut-chip {
+    height: 27px; padding: 0 9px; border-radius: 6px; background: var(--panel); border: 1px solid var(--border);
+    font: 600 11px var(--font-mono); color: var(--muted);
+  }
+  .cut-chip:hover { color: var(--text); border-color: var(--border-hi); }
+  .cut-chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-hi); }
+  .cut-chip.danger.active { background: var(--live-soft); border-color: var(--live); color: #fda4af; }
+  .out-sel {
+    height: 27px; background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+    padding: 0 8px; font-size: 11.5px; color: var(--muted); outline: none;
+  }
+  .proj-btn {
+    height: 27px; padding: 0 11px; border-radius: 6px; background: rgba(52,211,153,0.14);
+    border: 1px solid rgba(52,211,153,0.45); color: #6ee7b7; font-weight: 600; font-size: 12px;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+  .dot.live { background: var(--live); box-shadow: 0 0 8px var(--live); }
+
+  /* 3 PANELS */
+  .work { display: grid; grid-template-columns: 286px 1fr 336px; min-height: 0; }
+
+  .left { background: var(--panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
+  .l-head { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 9px; }
+  .l-search {
+    display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 10px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+  }
+  .l-search:focus-within { border-color: var(--accent); }
+  .l-search input { flex: 1; background: none; border: none; outline: none; font-size: 13px; }
+  .modes { display: flex; gap: 4px; flex-wrap: wrap; }
+  .mchip {
+    padding: 4px 8px; border-radius: 99px; font-size: 11px; font-weight: 600;
+    background: var(--panel2); color: var(--muted); border: 1px solid var(--border);
+  }
+  .mchip.on { background: var(--accent-soft); color: var(--accent-hi); border-color: var(--accent-line); }
+
+  .l-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .l-card {
+    text-align: left; padding: 10px 11px; border-radius: 9px; background: var(--bg);
+    border: 1px solid var(--border); transition: border-color .12s, background .12s;
+  }
+  .l-card:hover { border-color: var(--border-hi); }
+  .l-card.on { border-color: var(--accent-line); background: var(--panel2); }
+  .lc-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
+  .lc-title { font-weight: 600; font-size: 13px; color: var(--text); }
+  .lc-code { font: 500 10.5px var(--font-mono); color: var(--accent-hi); }
+  .lc-snip { font-size: 12px; color: var(--muted); line-height: 1.45; }
+  mark { background: rgba(217,119,6,0.28); color: #fde68a; border-radius: 3px; padding: 0 2px; }
+
+  /* CENTER EDITORIAL READER */
+  .center { display: flex; flex-direction: column; min-height: 0; background: var(--bg); }
+  .c-head {
+    padding: 14px 24px 12px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .c-kicker { font: 600 11px var(--font-mono); color: var(--accent-hi); letter-spacing: 0.04em; }
+  .c-title { font: 600 20px/1.2 var(--font-read); color: var(--text); margin-top: 2px; }
+  .c-actions { display: flex; gap: 7px; }
+  .btn {
+    height: 32px; padding: 0 13px; border-radius: 7px; font-size: 12.5px; font-weight: 600;
+    background: var(--panel2); border: 1px solid var(--border); color: var(--text);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { border-color: var(--border-hi); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #0b1412; }
+  .btn.primary:hover { background: var(--accent-hi); }
+
+  .c-bar {
+    padding: 8px 24px; background: var(--panel); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .tab-pill {
+    padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: var(--muted);
+  }
+  .tab-pill.on { background: var(--panel3); color: var(--text); }
+  .find-in {
+    margin-left: auto; height: 26px; width: 240px; display: flex; align-items: center; gap: 6px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 0 8px;
+  }
+  .find-in input { flex: 1; background: none; border: none; outline: none; font-size: 12px; }
+
+  .reader-wrap { flex: 1; overflow-y: auto; padding: 20px 28px; }
+  .reader-inner { max-width: 72ch; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
+  .para {
+    display: grid; grid-template-columns: 44px 1fr; gap: 14px; padding: 11px 14px;
+    border-radius: 10px; border: 1px solid transparent; cursor: pointer; transition: background .12s, border-color .12s;
+  }
+  .para:hover { background: var(--panel); border-color: var(--border); }
+  .para.on-air { background: var(--live-soft); border-color: rgba(244,63,94,0.48); }
+  .p-num { font: 500 11.5px var(--font-mono); color: var(--dim); padding-top: 4px; text-align: right; }
+  .para.on-air .p-num { color: #fda4af; font-weight: 700; }
+  .p-body { font: 400 17px/1.62 var(--font-read); color: var(--text); }
+
+  .slides-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; max-width: 820px; margin: 0 auto; }
+  .scard {
+    padding: 16px; border-radius: 10px; background: var(--panel); border: 1px solid var(--border);
+    cursor: pointer; text-align: center; min-height: 120px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .scard.on-air { border-color: var(--live); background: var(--live-soft); }
+  .scard-body { font: 500 16px/1.45 var(--font-read); margin: 10px 0; }
+
+  .excerpt-strip {
+    padding: 10px 24px; background: var(--panel); border-top: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px;
+  }
+  .ex-lbl { font: 600 10.5px var(--font-mono); color: var(--accent-hi); text-transform: uppercase; white-space: nowrap; }
+  .ex-cards { display: flex; gap: 8px; flex: 1; overflow-x: auto; }
+  .ex-card {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 7px;
+    padding: 5px 10px; font-size: 11.5px; color: var(--muted); white-space: nowrap; max-width: 240px; overflow: hidden; text-overflow: ellipsis;
+  }
+  .ex-card b { color: var(--accent-hi); font-family: var(--font-mono); margin-right: 5px; }
+
+  /* RIGHT LIVE + QUEUE */
+  .right { background: var(--panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
+  .live-sec { padding: 12px; border-bottom: 1px solid var(--border); }
+  .live-meta { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .live-pill { display: inline-flex; align-items: center; gap: 6px; font: 700 11px var(--font-mono); color: #fda4af; }
+  .live-ref { font: 500 11px var(--font-mono); color: var(--muted); }
+  .stage {
+    position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden;
+    background: linear-gradient(155deg, #211c17 0%, #0b0a08 100%);
+    border: 1.5px solid var(--live); padding: 16px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+  }
+  .stage.th-dark { background: #0a0c10; }
+  .stage.th-teal { background: linear-gradient(155deg, #0d2a29 0%, #061314 100%); }
+  .stage.th-cream { background: #f6f3ec; color: #1c1917; }
+  .stage.is-black { background: #000 !important; }
+  .stage-txt { font-size: 14.5px; font-weight: 700; line-height: 1.35; }
+  .stage-foot { position: absolute; bottom: 6px; font: 500 9.5px var(--font-mono); opacity: 0.7; }
+
+  .pager { display: grid; grid-template-columns: 34px 1fr 34px; gap: 6px; margin-top: 9px; }
+  .pbtn { background: var(--panel2); border: 1px solid var(--border); border-radius: 7px; font-weight: 700; }
+  .pbtn:hover { border-color: var(--accent); color: var(--accent-hi); }
+  .nxt { background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 5px 9px; min-width: 0; }
+  .nxt small { display: block; font: 600 9.5px var(--font-mono); color: var(--accent-hi); }
+  .nxt span { display: block; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .swatches { display: flex; gap: 5px; margin-top: 9px; }
+  .sw { flex: 1; height: 24px; border-radius: 6px; border: 1px solid var(--border-hi); font-size: 11px; font-weight: 700; }
+  .sw.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+  .queue { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .q-head { padding: 10px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .q-head b { font-size: 12px; color: var(--text); }
+  .q-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 5px; }
+  .q-item {
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px;
+    background: var(--bg); border: 1px solid var(--border); text-align: left;
+  }
+  .q-item.on { border-color: var(--accent-line); background: var(--accent-soft); }
+  .q-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  /* FOOTER */
+  .footer {
+    grid-column: 1 / 3; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px; background: var(--panel); border-top: 1px solid var(--border);
+    font-size: 11.5px; color: var(--muted);
+  }
+  .foot-nav { display: flex; align-items: center; gap: 12px; }
+  .foot-pill { background: var(--accent-soft); color: var(--accent-hi); border: 1px solid var(--accent-line); padding: 2px 8px; border-radius: 99px; font: 600 10.5px var(--font-mono); }
+  .foot-link { color: var(--muted); text-decoration: none; font: 500 11px var(--font-mono); }
+  .foot-link:hover { color: var(--accent-hi); }
+
+  .isaac-credit { display: inline-flex; align-items: center; gap: 7px; }
+  .isaac-credit strong { font-family: 'Space Grotesk', sans-serif; color: var(--text); font-weight: 600; }
+  .isaac-credit a { color: var(--accent-hi); text-decoration: none; font-family: var(--font-mono); font-size: 11px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- RAIL -->
+  <aside class="rail" id="railNav">
+    <div class="rail-logo">AVDP</div>
+    <button class="rail-btn" data-mod="letras"><span class="ic">♪</span><span>Letras</span></button>
+    <button class="rail-btn" data-mod="biblia"><span class="ic">✝</span><span>Bíblia</span></button>
+    <button class="rail-btn active" data-mod="mensagens"><span class="ic">¶</span><span>Msgs</span></button>
+    <button class="rail-btn" data-mod="textos"><span class="ic">≡</span><span>Textos</span></button>
+    <button class="rail-btn" data-mod="midia"><span class="ic">▣</span><span>Mídia</span></button>
+    <div class="rail-spacer"></div>
+    <a class="rail-link" href="configuracoes.html" title="Configurações">⚙</a>
+  </aside>
+
+  <!-- MAIN COLUMN -->
+  <div class="main-col">
+    <header class="topbar">
+      <div class="gsearch">
+        <span style="color:var(--dim)">⌕</span>
+        <input placeholder="Buscar música, versículo ou mensagem..." />
+        <span class="kbd">Ctrl K</span>
+      </div>
+      <div class="top-actions" id="cutBar">
+        <button class="cut-chip" data-cut="f8">F8 Fundo</button>
+        <button class="cut-chip" data-cut="f9">F9 Limpo</button>
+        <button class="cut-chip danger" data-cut="f10">F10 Preto</button>
+        <button class="cut-chip" data-cut="esc">Esc</button>
+        <select class="out-sel"><option>Monitor 2 · Telão</option><option>Em janela</option></select>
+        <button class="proj-btn"><span class="dot"></span> Projetando</button>
+      </div>
+    </header>
+
+    <div class="work">
+      <aside class="left" id="leftPanel"></aside>
+      <section class="center" id="centerPanel"></section>
+      <aside class="right">
+        <div class="live-sec">
+          <div class="live-meta">
+            <span class="live-pill"><span class="dot live"></span> AO VIVO</span>
+            <span class="live-ref" id="liveRef">63-0324N · §177</span>
+          </div>
+          <div class="stage" id="stage">
+            <div class="stage-txt" id="stageTxt"></div>
+            <div class="stage-foot" id="stageFoot"></div>
+          </div>
+          <div class="pager">
+            <button class="pbtn" id="prevBtn">‹</button>
+            <div class="nxt"><small>PRÓXIMO</small><span id="nextTxt"></span></div>
+            <button class="pbtn" id="nextBtn">›</button>
+          </div>
+          <div class="swatches" id="swatches">
+            <button class="sw on" data-th="" style="background:#211c17;color:#f0ece4;">Aa</button>
+            <button class="sw" data-th="th-dark" style="background:#0a0c10;color:#fff;">Aa</button>
+            <button class="sw" data-th="th-teal" style="background:#0d2a29;color:#ccfbf1;">Aa</button>
+            <button class="sw" data-th="th-cream" style="background:#f6f3ec;color:#1c1917;">Aa</button>
+          </div>
+        </div>
+        <div class="queue">
+          <div class="q-head">
+            <b>Fila · SEX, 16/10/2026</b>
+            <span style="font:500 11px var(--font-mono);color:var(--muted)">3 itens</span>
+          </div>
+          <div class="q-list" id="qList">
+            <button class="q-item" data-jump="letras"><span class="q-dot" style="background:#a78bfa"></span><span style="flex:1;font-size:12.5px">Santo, Santo é o Senhor</span></button>
+            <button class="q-item" data-jump="biblia"><span class="q-dot" style="background:#38bdf8"></span><span style="flex:1;font-size:12.5px">João 3:16-18 (ACF)</span></button>
+            <button class="q-item on" data-jump="mensagens"><span class="q-dot" style="background:#14b8a6"></span><span style="flex:1;font-size:12.5px">O Sétimo Selo · §177</span></button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="foot-nav">
+      <span class="foot-pill">2 · PÚLPITO QUENTE</span>
+      <a class="foot-link" href="../index.html">← Comparar 3 direções</a>
+      <a class="foot-link" href="configuracoes.html">Abrir Configurações →</a>
+    </div>
+    <div class="isaac-credit">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="3.50 6.00 41.00 36.00" width="16" height="14" aria-hidden="true">
+        <g fill="#f0ece4">
+          <rect x="5" y="6" width="10.5" height="10" rx="2.5" ry="2.5"/>
+          <polygon points="5,20 15.5,20 15.5,33 9.5,42 3.5,42 8.5,33 5,33"/>
+        </g>
+        <polygon fill="#14b8a6" points="21,6 33,6 37.5,10.5 37.5,18.5 44.5,24 37.5,29.5 37.5,37.5 33,42 21,42 21,34.5 29.5,34.5 29.5,27 34.5,24 29.5,21 29.5,13.5 21,13.5"/>
+      </svg>
+      <span>Desenvolvido por <strong>isaac.dss</strong> · <a href="https://instagram.com/isaac.dss" target="_blank" rel="noreferrer">@isaac.dss</a></span>
+    </div>
+  </footer>
+</div>
+
+<script>
+const DATA = {
+  mensagens: {
+    kicker: '63-0324N · JEFFERSONVILLE, IN · GVD', title: 'O Sétimo Selo',
+    items: [
+      { id: 175, text: 'E note, na época da Mensagem do último anjo, a trombeta soa. A mensagem do primeiro anjo, uma trombeta soou; do segundo anjo, uma trombeta soou, quando Ele os enviou.' },
+      { id: 176, text: 'Note: “Ajunta Seus judeus eleitos das quatro partes dos céus.”' },
+      { id: 177, text: 'Ele mencionou os seis Selos, como vimos, mas não o Sétimo Selo. Ele nunca disse nada aqui sobre o Sétimo Selo, em parte alguma.' },
+      { id: 178, text: 'Veja, imediatamente, o versículo 32, muda para parábolas, do tempo da chamada dos judeus eleitos. Agora observe aqui, veja.' },
+      { id: 179, text: '“E Ele enviará os Seus anjos com uma trombeta, e ajuntará os eleitos dos quatro cantos do céu.” Agora Ele começa...' }
+    ]
+  },
+  biblia: {
+    kicker: 'ALMEIDA CORRIGIDA FIEL · NOVO TESTAMENTO', title: 'João 3',
+    items: [
+      { id: 14, text: 'E, como Moisés levantou a serpente no deserto, assim importa que o Filho do homem seja levantado;' },
+      { id: 15, text: 'Para que todo aquele que nele crê não pereça, mas tenha a vida eterna.' },
+      { id: 16, text: 'Porque Deus amou o mundo de tal maneira que deu o seu Filho unigênito, para que todo aquele que nele crê não pereça, mas tenha a vida eterna.' },
+      { id: 17, text: 'Porque Deus enviou o seu Filho ao mundo, não para que condenasse o mundo, mas para que o mundo fosse salvo por ele.' }
+    ]
+  },
+  letras: {
+    kicker: 'HINÁRIO · 3 SLIDES', title: 'Santo, Santo é o Senhor',
+    items: [
+      { id: '1', text: 'Senhor, Tua palavra é luz\nque guia os passos meus' },
+      { id: 'Refrão', text: 'Santo, santo é o Senhor\nDigno de louvor' },
+      { id: '2', text: 'Na noite escura vens a mim\ne me dás Tua paz' }
+    ]
+  }
+};
+
+let mod = 'mensagens', idx = 2, cut = null;
+
+function render() {
+  document.querySelectorAll('#railNav .rail-btn').forEach(b => b.classList.toggle('active', b.dataset.mod === mod));
+  const d = DATA[mod] || DATA.mensagens;
+  const left = document.getElementById('leftPanel');
+  const center = document.getElementById('centerPanel');
+
+  if (mod === 'biblia') {
+    left.innerHTML = `
+      <div class="l-head">
+        <div class="l-search"><span>⌕</span><input value="jo 3 16" /></div>
+        <div class="modes"><span class="mchip on">ACF</span><span class="mchip">KJA</span><span class="mchip">NVI</span></div>
+      </div>
+      <div class="l-list">
+        <button class="l-card on"><div class="lc-top"><span class="lc-title">João 3</span><span class="lc-code">v. 16</span></div><div class="lc-snip">Porque Deus amou o mundo de tal maneira...</div></button>
+        <button class="l-card"><div class="lc-top"><span class="lc-title">Salmos 23</span><span class="lc-code">Histórico</span></div><div class="lc-snip">O Senhor é o meu pastor, nada me faltará.</div></button>
+        <button class="l-card"><div class="lc-top"><span class="lc-title">1 Coríntios 13:4-7</span><span class="lc-code">★ Fav</span></div><div class="lc-snip">O amor é sofredor, é benigno...</div></button>
+      </div>`;
+  } else if (mod === 'letras') {
+    left.innerHTML = `
+      <div class="l-head">
+        <div class="l-search"><span>⌕</span><input value="santo senhor" /></div>
+        <div class="modes"><span class="mchip on">Todas (142)</span><span class="mchip">+ Nova</span></div>
+      </div>
+      <div class="l-list">
+        <button class="l-card on"><div class="lc-top"><span class="lc-title">Santo, Santo é o Senhor</span><span class="lc-code">3 sl</span></div><div class="lc-snip">Santo, santo é o <mark>Senhor</mark> / Digno de louvor</div></button>
+      </div>`;
+  } else {
+    left.innerHTML = `
+      <div class="l-head">
+        <div class="l-search"><span>⌕</span><input value="&quot;sétimo selo&quot;" /></div>
+        <div class="modes"><span class="mchip on">Todas</span><span class="mchip">Exata</span><span class="mchip">Próx.</span><span class="mchip">Filtros</span></div>
+      </div>
+      <div class="l-list">
+        <button class="l-card on"><div class="lc-top"><span class="lc-title">O Sétimo Selo</span><span class="lc-code">63-0324N</span></div><div class="lc-snip">§177 · Ele mencionou os seis Selos, como vimos, mas não o <mark>Sétimo Selo</mark>...</div></button>
+        <button class="l-card"><div class="lc-top"><span class="lc-title">O Sétimo Selo</span><span class="lc-code">§233</span></div><div class="lc-snip">Tudo acaba, neste tempo, o fim deste <mark>Sétimo Selo</mark>. Note.</div></button>
+        <button class="l-card"><div class="lc-top"><span class="lc-title">O Sexto Selo</span><span class="lc-code">63-0323</span></div><div class="lc-snip">§189 · Jesus omitiu o ensino do <mark>Sétimo Selo</mark>. Não está aqui.</div></button>
+      </div>`;
+  }
+
+  center.innerHTML = `
+    <div class="c-head">
+      <div><div class="c-kicker">${d.kicker}</div><h1 class="c-title">${d.title}</h1></div>
+      <div class="c-actions">
+        <button class="btn primary" onclick="goLive(idx)">▶ Projetar</button>
+        <button class="btn">+ Lista</button>
+        <button class="btn">Holyrics</button>
+      </div>
+    </div>
+    <div class="c-bar">
+      ${mod==='mensagens' ? '<button class="tab-pill on">GVD (415§)</button><button class="tab-pill">A Palavra Original (414§)</button><button class="tab-pill">Comparar ▾</button>' : '<button class="tab-pill on">Leitura</button><button class="tab-pill">Slides</button>'}
+      <div class="find-in"><span>⌕</span><input placeholder="Procurar nesta leitura (Ctrl+Shift+F)..." /></div>
+    </div>
+    <div class="reader-wrap">
+      ${mod==='letras' ? `<div class="slides-grid">${d.items.map((it,i)=>`<div class="scard ${i===idx?'on-air':''}" onclick="goLive(${i})"><div style="font:600 10.5px var(--font-mono);color:var(--muted)">${it.id}</div><div class="scard-body">${it.text.replace(/\n/g,'<br>')}</div><div style="font-size:11px;color:var(--dim)">${i===idx?'● NO AR':'Clique para projetar'}</div></div>`).join('')}</div>`
+      : `<div class="reader-inner">${d.items.map((it,i)=>`<div class="para ${i===idx?'on-air':''}" onclick="goLive(${i})"><div class="p-num">${mod==='mensagens'?'§':''}${it.id}</div><div class="p-body">${it.text.replace(/Sétimo Selo/g,'<mark>Sétimo Selo</mark>')}</div></div>`).join('')}</div>`}
+    </div>
+    <div class="excerpt-strip">
+      <span class="ex-lbl">Trecho · 2 slides</span>
+      <div class="ex-cards">
+        <div class="ex-card"><b>1/2</b> Ele mencionou os seis Selos, como vimos, mas não o Sétimo Selo.</div>
+        <div class="ex-card"><b>2/2</b> Ele nunca disse nada aqui sobre o Sétimo Selo, em parte alguma.</div>
+      </div>
+    </div>`;
+  updateStage();
+}
+
+function updateStage() {
+  const d = DATA[mod] || DATA.mensagens;
+  const cur = d.items[idx] || d.items[0];
+  const nxt = d.items[idx + 1];
+  const st = document.getElementById('stage');
+  document.getElementById('liveRef').textContent = `${d.title} · ${mod==='mensagens'?'§':''}${cur.id}`;
+  document.getElementById('nextTxt').textContent = nxt ? nxt.text.replace(/\n/g,' / ') : 'Fim';
+  st.classList.toggle('is-black', cut === 'f10' || cut === 'esc');
+  if (cut === 'f10' || cut === 'esc') {
+    document.getElementById('stageTxt').innerHTML = '<span style="opacity:.35;font:500 11px var(--font-mono)">[ TELA PRETA ]</span>';
+    document.getElementById('stageFoot').textContent = '';
+  } else if (cut === 'f9') {
+    document.getElementById('stageTxt').innerHTML = '<span style="opacity:.4;font:500 11px var(--font-mono)">[ SEM TEXTO ]</span>';
+    document.getElementById('stageFoot').textContent = '';
+  } else if (cut === 'f8') {
+    document.getElementById('stageTxt').innerHTML = 'A VOZ DO PROFETA';
+    document.getElementById('stageFoot').textContent = 'Papel de parede (F8)';
+  } else {
+    document.getElementById('stageTxt').innerHTML = cur.text.replace(/\n/g,'<br>');
+    document.getElementById('stageFoot').textContent = `${d.title} · ${mod==='mensagens'?'§':''}${cur.id}`;
+  }
+}
+function goLive(i) {
+  const d = DATA[mod] || DATA.mensagens;
+  idx = Math.max(0, Math.min(d.items.length - 1, i));
+  cut = null;
+  document.querySelectorAll('#cutBar .cut-chip').forEach(x => x.classList.remove('active'));
+  render();
+}
+document.querySelectorAll('#railNav .rail-btn').forEach(b => b.addEventListener('click', () => { mod = b.dataset.mod; idx = mod==='letras'?1:2; render(); }));
+document.querySelectorAll('#qList .q-item').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#qList .q-item').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); mod = b.dataset.jump; idx = mod==='letras'?1:2; render();
+}));
+document.getElementById('prevBtn').addEventListener('click', () => goLive(idx - 1));
+document.getElementById('nextBtn').addEventListener('click', () => goLive(idx + 1));
+document.querySelectorAll('#cutBar .cut-chip').forEach(b => b.addEventListener('click', () => {
+  cut = cut === b.dataset.cut ? null : b.dataset.cut;
+  document.querySelectorAll('#cutBar .cut-chip').forEach(x => x.classList.toggle('active', x.dataset.cut === cut));
+  updateStage();
+}));
+document.querySelectorAll('#swatches .sw').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#swatches .sw').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  document.getElementById('stage').className = 'stage ' + b.dataset.th + (cut==='f10'||cut==='esc'?' is-black':'');
+}));
+render();
+</script>
+</body>
+</html>

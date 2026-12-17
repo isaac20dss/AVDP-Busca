@@ -446,11 +446,18 @@ function esc(s) {
     return String(s).replace(/</g, '‹').replace(/>/g, '›');
 }
 
+// Número que aparece: "§12" nas mensagens; nas Eras (source "livro") a página do livro, "pág. 91" (vazio sem página).
+function marca(p, s) {
+    if (!s) { return ''; }
+    if (p.source === 'livro') { return s.page > 0 ? 'pág. ' + s.page : ''; }
+    return s.num > 0 ? '§' + s.num : '';
+}
+
 function textoSlide(s, p, rodape) {
     if (!rodape) {
         return String(s.text);
     }
-    var ref = p.code + (s.num > 0 ? ' · §' + s.num : '') + (s.parts > 1 ? ' (' + s.part + '/' + s.parts + ')' : '');
+    var ref = p.code + (marca(p, s) ? ' · ' + marca(p, s) : '') + (s.parts > 1 ? ' (' + s.part + '/' + s.parts + ')' : '');
     return '<styled>' + esc(s.text) + '\n<size:55><i>' + esc(ref) + '</i></size>';
 }
 
@@ -492,8 +499,8 @@ function mostrarDoItem(inp) {
 
 // ---------- lista de reprodução ----------
 
-function nomeItem(p, num) {
-    return p.code + ' ' + p.title + (num > 0 ? ' — §' + num : '') + ' [' + p.translation + ']';
+function nomeItem(p, s) {
+    return p.code + ' ' + p.title + (marca(p, s) ? ' — ' + marca(p, s) : '') + ' [' + p.translation + ']';
 }
 
 // Item da lista para a mensagem a partir do slide `inicio`.
@@ -504,7 +511,7 @@ function itemDaMensagem(p, inicio) {
         for (var i = inicio; i < p.slides.length; i++) {
             partes.push(String(p.slides[i].text));
         }
-        var it = { type: 'plain_text', name: nomeItem(p, num), text: partes.join('\n\n') };
+        var it = { type: 'plain_text', name: nomeItem(p, p.slides[inicio]), text: partes.join('\n\n') };
         var tema = temaId();
         if (tema) { it.theme = tema; }
         return it;
@@ -513,7 +520,7 @@ function itemDaMensagem(p, inicio) {
         type: 'module_action',
         id: String(module.id),
         module_action_id: 'show_paragraph',
-        inputs: { name: nomeItem(p, num), source: p.source, source_id: p.source_id, variant: String(p.variant), num: String(num) }
+        inputs: { name: nomeItem(p, p.slides[inicio]), source: p.source, source_id: p.source_id, variant: String(p.variant), num: String(num) }
     };
 }
 
@@ -529,7 +536,7 @@ function escolherParagrafo(p) {
     for (var i = 0; i < p.slides.length; i++) {
         var s = p.slides[i];
         if (s.part !== 1) { continue; }
-        itens.push({ label: (s.num > 0 ? '§' + s.num : 'início') + '  ' + corta(s.text, 110), slide: i, selected: i === p.start_slide });
+        itens.push({ label: (marca(p, s) || 'início') + '  ' + corta(s.text, 110), slide: i, selected: i === p.start_slide });
     }
     var c = h.itemChooser(p.code + ' ' + p.title + ' — escolha o §', itens);
     if (!c) { return false; }
@@ -541,7 +548,7 @@ function escolherParagrafo(p) {
 // Projetar ou adicionar à lista a mensagem `p` (já com o § escolhido).
 function escolherAcao(p) {
     while (true) {
-        var num = p.start_num > 0 ? '§' + p.start_num : 'o início';
+        var num = marca(p, p.slides[p.start_slide]) || 'o início';
         var ops = [
             { id: 'projetar', label: 'Projetar a partir de ' + num },
             { id: 'lista', label: 'Adicionar à lista a partir de ' + num },
@@ -555,11 +562,11 @@ function escolherAcao(p) {
             return;
         }
         if (c.id === 'lista') {
-            adicionar([itemDaMensagem(p, p.start_slide)], nomeItem(p, p.start_num));
+            adicionar([itemDaMensagem(p, p.start_slide)], nomeItem(p, p.slides[p.start_slide]));
             return;
         }
         if (c.id === 'lista_toda') {
-            adicionar([itemDaMensagem(p, 0)], nomeItem(p, p.slides[0].num));
+            adicionar([itemDaMensagem(p, 0)], nomeItem(p, p.slides[0]));
             return;
         }
         if (!escolherParagrafo(p)) { return; }
@@ -736,7 +743,7 @@ function acaoAdicionarAtual() {
     var args = ['--chars', String(caracteres()), '--num', String(num), '--variant', String(m.variant)];
     if (m.source && m.source_id) { args.push('--src', hexUtf8(m.source), '--src-id', hexUtf8(m.source_id)); }
     var p = consulta('paragraphs', args, 10000);
-    adicionar([itemDaMensagem(p, p.start_slide)], nomeItem(p, p.start_num));
+    adicionar([itemDaMensagem(p, p.start_slide)], nomeItem(p, p.slides[p.start_slide]));
 }
 
 // Chave da versão no Holyrics para a sigla/nome da Bíblia do AVDP (ACF → pt_acf…).
